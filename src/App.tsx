@@ -16,7 +16,7 @@ function App({ url = '/' }: { url?: string }) {
         activeMonth={route.name === 'month' ? route.month : undefined}
         activeYear={route.name === 'year' ? route.year : undefined}
       />
-      <main className="flex-1 pt-16">
+      <main className="flex-1 pt-[calc(4rem+env(safe-area-inset-top,0px))]">
         {route.name === 'home' ? <HomePage /> : null}
         {route.name === 'month' ? <MonthPage month={route.month} /> : null}
         {route.name === 'year' ? <YearPage year={route.year} /> : null}
