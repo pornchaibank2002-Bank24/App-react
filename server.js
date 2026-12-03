@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import express from 'express'
 
 // Constants
@@ -65,7 +66,17 @@ app.use('*all', async (req, res) => {
   }
 })
 
+function phoneAddresses() {
+  return Object.values(os.networkInterfaces())
+    .flat()
+    .filter((net) => net && (net.family === 'IPv4' || net.family === 4) && !net.internal)
+    .map((net) => net.address)
+}
+
 // Start http server
-app.listen(port, () => {
+app.listen(port, '0.0.0.0', () => {
   console.log(`Server started at http://localhost:${port}`)
+  for (const address of phoneAddresses()) {
+    console.log(`On a phone, open http://${address}:${port}`)
+  }
 })
