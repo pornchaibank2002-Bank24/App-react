@@ -2,7 +2,7 @@ import type { CardMovie } from '../data/catalog'
 
 function MovieCard({ movie }: { movie: CardMovie }) {
   return (
-    <article id={movie.id} className="grid gap-4 py-6 sm:grid-cols-[8.5rem_1fr] sm:gap-6">
+    <article id={movie.id} className="grid grid-cols-[6.25rem_minmax(0,1fr)] gap-3 py-5 sm:grid-cols-[8.5rem_1fr] sm:gap-6 sm:py-6">
       <a href={movie.href} className="block overflow-hidden rounded-xl bg-[#e7e2db]">
         <img
           src={movie.poster}
@@ -11,14 +11,14 @@ function MovieCard({ movie }: { movie: CardMovie }) {
         />
       </a>
 
-      <div>
-        <p className="text-xs text-[#8a847c]">
+      <div className="min-w-0">
+        <p className="text-xs leading-5 break-words text-[#8a847c]">
           {movie.rank ? `อันดับ ${movie.rank} · ` : ''}
           {movie.director}
           <span className="px-1.5">·</span>
           {movie.meta}
         </p>
-        <h2 className="mt-1 font-serif text-2xl font-semibold text-[#292722]">{movie.title}</h2>
+        <h2 className="mt-1 font-serif text-xl leading-tight font-semibold break-words text-[#292722] sm:text-2xl">{movie.title}</h2>
         {movie.place ? <p className="mt-1 text-xs text-[#8a847c]">{movie.place}</p> : null}
 
         <div className="mt-2 flex flex-wrap gap-1.5">

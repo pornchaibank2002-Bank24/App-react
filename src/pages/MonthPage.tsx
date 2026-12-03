@@ -12,31 +12,31 @@ function MonthPage({ month }: { month: number }) {
   if (!info) return null
 
   return (
-    <section className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
+    <section className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
       <p className="text-xs tracking-[0.16em] text-[#8a847c]">2026</p>
-      <h1 className="mt-2 font-serif text-4xl font-semibold text-[#24211f]">{info.name}</h1>
+      <h1 className="mt-2 font-serif text-3xl leading-tight font-semibold text-[#24211f] sm:text-4xl">{info.name}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6f6a64]">
         {list.length > 0
           ? `${list.length} เรื่องที่อ้างอิงรอบเข้าฉายหรือรอบเทศกาลในเดือนนี้`
           : 'เดือนนี้ยังไม่มีเรื่องที่แหล่งข่าวระบุรอบไว้ชัดเจน รายการทั้งปียังอยู่ที่หน้าแรก'}
       </p>
 
-      <div className="mt-6 flex gap-2 text-xs">
+      <div className="mt-6 flex flex-wrap gap-2 text-xs">
         {previous ? (
-          <a href={monthPath(previous.id)} className="rounded-full border border-[#bdb9b2] px-4 py-1.5 text-[#292722]">
+          <a href={monthPath(previous.id)} className="inline-flex min-h-11 items-center rounded-full border border-[#bdb9b2] px-4 text-[#292722]">
             ← {previous.name}
           </a>
         ) : (
-          <span className="rounded-full border border-[#e8e6e2] px-4 py-1.5 text-[#bdb9b2]">ต้นปี</span>
+          <span className="inline-flex min-h-11 items-center rounded-full border border-[#e8e6e2] px-4 text-[#bdb9b2]">ต้นปี</span>
         )}
         {next ? (
-          <a href={monthPath(next.id)} className="rounded-full bg-[#292722] px-4 py-1.5 text-white">
+          <a href={monthPath(next.id)} className="inline-flex min-h-11 items-center rounded-full bg-[#292722] px-4 text-white">
             {next.name} →
           </a>
         ) : (
-          <span className="rounded-full bg-[#efece7] px-4 py-1.5 text-[#bdb9b2]">ปลายปี</span>
+          <span className="inline-flex min-h-11 items-center rounded-full bg-[#efece7] px-4 text-[#bdb9b2]">ปลายปี</span>
         )}
-        <a href="/" className="rounded-full px-4 py-1.5 text-[#5c574f] underline-offset-2 hover:underline">
+        <a href="/" className="inline-flex min-h-11 items-center rounded-full px-4 text-[#5c574f] underline-offset-2 hover:underline">
           หน้าแรก
         </a>
       </div>

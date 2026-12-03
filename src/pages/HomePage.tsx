@@ -5,9 +5,9 @@ function HomePage() {
   const topTen = topWatched2026()
 
   return (
-    <section className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
+    <section className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
       <p className="text-xs tracking-[0.16em] text-[#8a847c]">BOX OFFICE · 2026</p>
-      <h1 className="mt-2 font-serif text-4xl font-semibold text-[#24211f]">
+      <h1 className="mt-2 font-serif text-3xl leading-tight font-semibold text-[#24211f] sm:text-4xl">
         10 อันดับหนังที่คนดูมากที่สุดในปีนี้
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6f6a64]">

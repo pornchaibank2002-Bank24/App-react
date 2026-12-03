@@ -9,7 +9,11 @@ function MovieBrowser({ movies }: { movies: CardMovie[] }) {
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="แนวหนัง">
+      <div
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        role="group"
+        aria-label="แนวหนัง"
+      >
         {genres.map((name) => {
           const active = genre === name
           return (
@@ -18,7 +22,7 @@ function MovieBrowser({ movies }: { movies: CardMovie[] }) {
               type="button"
               aria-pressed={active}
               onClick={() => setGenre(name)}
-              className={`rounded-full px-3 py-1.5 text-xs ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-xs sm:min-h-0 sm:py-1.5 ${
                 active ? 'bg-[#292722] text-white' : 'bg-white text-[#292722] ring-1 ring-[#e8e6e2]'
               }`}
             >
