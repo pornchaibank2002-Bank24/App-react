@@ -3,11 +3,9 @@ import MovieCard from './MovieCard'
 
 function MovieGrid({ movies }: { movies: CardMovie[] }) {
   return (
-    <div className="border-t border-[#e8e6e2]">
+    <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
       {movies.map((movie) => (
-        <div key={movie.id} className="border-b border-[#e8e6e2]">
-          <MovieCard movie={movie} />
-        </div>
+        <MovieCard key={movie.id} movie={movie} />
       ))}
     </div>
   )

@@ -10,13 +10,13 @@ function App({ url = '/' }: { url?: string }) {
   const route = matchRoute(url)
 
   return (
-    <div className="flex min-h-svh flex-col bg-[#faf9f7] text-[#292722]">
+    <div className="flex min-h-svh flex-col bg-white text-[#292722]">
       <NavBar
         current={route.name === 'not-found' ? 'not-found' : route.name}
         activeMonth={route.name === 'month' ? route.month : undefined}
         activeYear={route.name === 'year' ? route.year : undefined}
       />
-      <main className="flex-1 pt-16">
+      <main className="flex-1 pt-[calc(4rem+env(safe-area-inset-top,0px))]">
         {route.name === 'home' ? <HomePage /> : null}
         {route.name === 'month' ? <MonthPage month={route.month} /> : null}
         {route.name === 'year' ? <YearPage year={route.year} /> : null}
