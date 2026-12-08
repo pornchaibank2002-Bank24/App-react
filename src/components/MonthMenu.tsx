@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { moviesInMonth } from '../data/movies'
 import { monthPath, months } from '../data/months'
 
 function MonthMenu({ activeMonth }: { activeMonth?: number }) {
@@ -43,20 +42,16 @@ function MonthMenu({ activeMonth }: { activeMonth?: number }) {
           <div className="grid grid-cols-3 gap-2">
             {months.map((month) => {
               const active = activeMonth === month.id
-              const count = moviesInMonth(month.id).length
               return (
                 <a
                   key={month.id}
                   href={monthPath(month.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-11 flex-col items-center justify-center rounded-xl px-2 py-2 text-center text-xs ${
+                  className={`flex min-h-11 items-center justify-center rounded-xl px-2 py-2 text-center text-xs font-medium ${
                     active ? 'bg-[#292722] text-white' : 'bg-[#f7f5f2] text-[#292722]'
                   }`}
                 >
-                  <span className="block font-medium">{month.short}</span>
-                  <span className={`block text-[10px] ${active ? 'text-white/70' : 'text-[#8a847c]'}`}>
-                    {count} เรื่อง
-                  </span>
+                  {month.short}
                 </a>
               )
             })}

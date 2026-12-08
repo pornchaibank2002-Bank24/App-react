@@ -9,7 +9,7 @@ function YearPage({ year }: { year: number }) {
   const next = index >= 0 && index < filmYears.length - 1 ? filmYears[index + 1] : undefined
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
+    <section className="mx-auto max-w-5xl bg-white px-4 py-8 sm:px-8 sm:py-10">
       <p className="text-xs tracking-[0.16em] text-[#8a847c]">WORTH WATCHING</p>
       <h1 className="mt-2 font-serif text-3xl leading-tight font-semibold text-[#24211f] sm:text-4xl">หนังน่าดูปี {year}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6f6a64]">

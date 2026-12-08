@@ -11,7 +11,7 @@ function NavBar({
   activeYear?: number
 }) {
   return (
-    <nav className="fixed inset-x-0 top-0 z-50 border-b border-[#e8e6e2] bg-[#faf9f7]/95 px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-2 backdrop-blur-sm sm:px-8">
+    <nav className="fixed inset-x-0 top-0 z-50 border-b border-[#eceae6] bg-white/95 px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-2 backdrop-blur-sm sm:px-8">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <MonthMenu activeMonth={activeMonth} />
@@ -41,5 +41,5 @@ function NavBar({
     </nav>
   )
 }
-
 export default NavBar
+

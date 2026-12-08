@@ -10,7 +10,7 @@ function App({ url = '/' }: { url?: string }) {
   const route = matchRoute(url)
 
   return (
-    <div className="flex min-h-svh flex-col bg-[#faf9f7] text-[#292722]">
+    <div className="flex min-h-svh flex-col bg-white text-[#292722]">
       <NavBar
         current={route.name === 'not-found' ? 'not-found' : route.name}
         activeMonth={route.name === 'month' ? route.month : undefined}
