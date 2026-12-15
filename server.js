@@ -2,40 +2,69 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import express from 'express'
 
-// Constants
+// เซิร์ฟเวอร์ของเว็บนี้
+// คำสั่ง npm run dev และ npm run preview เริ่มที่ไฟล์นี้
+//
+// หลักการคือเรนเดอร์ฝั่งเซิร์ฟเวอร์
+// คนเปิด /2026/07 จะไม่ได้ไฟล์ index.html เปล่า ๆ
+// เซิร์ฟเวอร์เรียก render() ใน src/entry-server.tsx ให้ได้ HTML ของเดือนนั้น
+// แล้วใส่ HTML ลงในจุดที่ index.html เว้นไว้ ก่อนส่งกลับเบราว์เซอร์
+// เพราะงั้นลิงก์ตรง รีเฟรช และแชร์หน้า เห็นเนื้อหาถูกหน้าตั้งแต่รอบแรก
+//
+// ไฟล์นี้ไม่ได้เลือกว่าจะโชว์หนังเรื่องไหน
+// มันส่ง url ต่อไปให้ entry-server แล้ว entry-server ส่งต่อให้ App และ route.ts
+
+// production คือตอนรันไฟล์ที่สร้างแล้วในโฟลเดอร์ dist
+// ตอนพัฒนาค่านี้ว่าง จึงเดินสาย Vite ที่แปลงโค้ดสด
 const isProduction = process.env.NODE_ENV === 'production'
+// พอร์ตมาตรฐานของโปรเจกต์นี้ เปลี่ยนได้ด้วยตัวแปร PORT โดยไม่ต้องแก้โค้ด
 const port = process.env.PORT || 5173
+// คำนำหน้าเส้นทาง ปกติคือ / ทั้งไซต์
+// ถ้าโฮสต์วางเว็บไว้ใต้โฟลเดอร์ย่อย ให้ตั้ง BASE แล้วทุกเส้นทางจะตัดคำนำหน้านี้ออกก่อนเรนเดอร์
 const base = process.env.BASE || '/'
 
-// Cached production assets
+// ตอนรันจริง อ่านแม่แบบ index.html ที่ Vite สร้างไว้ครั้งเดียวตอนเปิดเซิร์ฟเวอร์
+// จะได้ไม่ต้องอ่านดิสก์ทุกครั้งที่มีคนเปิดหน้า
+// ตอนพัฒนายังไม่อ่าน เพราะไฟล์ต้นทางเปลี่ยนได้ตลอด และ Vite ต้องแปลงให้ก่อน
 const templateHtml = isProduction
   ? await fs.readFile('./dist/client/index.html', 'utf-8')
   : ''
 
-// Create http server
+// แอป Express รับคำขอ HTTP แล้วส่งเป็นฟังก์ชันถัดไปตามลำดับที่ app.use
 const app = express()
 
-// Add Vite or respective production middlewares
+// ตอนพัฒนาเท่านั้น ตัวนี้คือ Vite ที่แปลง React และ CSS ให้ระหว่างมีคนเปิดหน้า
 /** @type {import('vite').ViteDevServer | undefined} */
 let vite
 if (!isProduction) {
+  // โหลด Vite เฉพาะตอนพัฒนา ตอนรันจริงไม่ต้องพึ่งตัวแปลงโค้ด
   const { createServer } = await import('vite')
   vite = await createServer({
+    // ฝัง Vite เข้า Express แทนการเปิดเซิร์ฟเวอร์ Vite อีกตัว
     server: { middlewareMode: true },
+    // index.html ของโปรเจกต์นี้ถูกเติมโดยโค้ดด้านล่างเอง Vite ไม่ต้องเสิร์ฟหน้าให้
     appType: 'custom',
     base,
   })
+  // ให้ Vite ตอบไฟล์สคริปต์และสไตล์ก่อน เหลือคำขอหน้าเว็บไว้ให้ตัวจัดการด้านล่าง
   app.use(vite.middlewares)
 } else {
+  // บีบ HTML และไฟล์ประกอบก่อนส่ง หน้าถึงเร็วขึ้นโดยเนื้อหาไม่เปลี่ยน
   const compression = (await import('compression')).default
+  // sirv ส่งไฟล์สำเร็จรูปใน dist/client เช่น สคริปต์ที่รวมแล้วและ CSS
   const sirv = (await import('sirv')).default
   app.use(compression())
+  // extensions: [] ไม่เดาไฟล์ index ให้เอง
+  // ทุกเส้นทางของหน้าจึงตกมาที่ตัวเรนเดอร์ด้านล่าง ไม่ถูกส่งเป็นไฟล์ว่าง
   app.use(base, sirv('./dist/client', { extensions: [] }))
 }
 
-// Serve HTML
+// *all คือทุกเส้นทางที่ยังไม่มีไฟล์สคริปต์หรือรูปตอบไปก่อน
+// / , /2026/07 และ /year/2024 เข้าฟังก์ชันนี้ทั้งหมด
 app.use('*all', async (req, res) => {
   try {
+    // originalUrl มี path คำค้น และ hash ตามที่เบราว์เซอร์ขอ
+    // ตัด base ออกเพื่อให้ render() เห็นเส้นทางแบบ /2026/07 เหมือนตอนพัฒนา
     const url = req.originalUrl.replace(base, '')
 
     /** @type {string} */
@@ -43,29 +72,47 @@ app.use('*all', async (req, res) => {
     /** @type {import('./src/entry-server.ts').render} */
     let render
     if (!isProduction) {
-      // Always read fresh template in development
+      // อ่านเปลือกต้นฉบับทุกคำขอ เพราะระหว่างพัฒนาไฟล์อาจถูกแก้
       template = await fs.readFile('./index.html', 'utf-8')
+      // ให้ Vite ฉีดสคริปต์ช่วยรีเฟรช และแปลงลิงก์ในแม่แบบให้ตรงกับเซิร์ฟเวอร์พัฒนา
       template = await vite.transformIndexHtml(url, template)
+      // โหลด entry-server.tsx เป็นโมดูลสด แก้หน้าแล้วขอใหม่จะได้โค้ดล่าสุด
       render = (await vite.ssrLoadModule('/src/entry-server.tsx')).render
     } else {
+      // ใช้แม่แบบที่อ่านไว้ตอนเปิดเซิร์ฟเวอร์ และฟังก์ชัน render ที่รวมเป็นไฟล์แล้ว
       template = templateHtml
       render = (await import('./dist/server/entry-server.js')).render
     }
 
+    // ส่ง url เข้า App ผ่าน entry-server
+    // ได้ html ของหน้า, head สำหรับชื่อแท็บ, และ status 200 หรือ 404
     const rendered = await render(url)
 
+    // เติมผลเรนเดอร์ลงจุดที่ index.html เว้นไว้
+    // ?? '' กันกรณีฟังก์ชันไม่ได้คืนค่า จะได้ไม่โชว์คำว่า undefined บนหน้า
+    // ใส่เฉพาะจุดเว้นจริงใน head และใน #root
+    // ประโยชน์: ชื่อแท็บไปอยู่ที่ <head> และเนื้อหาไปอยู่ใน #root
+    // React จึงรับช่วงปุ่มกับช่องค้นได้
+    // ไม่ค้นคำสั้น ๆ อย่างเดียว เพราะคำเดียวกันอยู่ในคำอธิบายด้านบนไฟล์
+    // ถ้าใส่ผิดจุด เนื้อหาจะตกอยู่ในคอมเมนต์ หน้าตาเหมือนมีข้อมูล แต่กดไม่ได้
     const html = template
-      .replace(`<!--app-head-->`, rendered.head ?? '')
-      .replace(`<!--app-html-->`, rendered.html ?? '')
+      .replace(/<!--app-head-->\s*<!-- สไตล์ทั้งเว็บ/, `${rendered.head ?? ''}\n    <!-- สไตล์ทั้งเว็บ`)
+      .replace(`<div id="root"><!--app-html--></div>`, `<div id="root">${rendered.html ?? ''}</div>`)
 
-    res.status(200).set({ 'Content-Type': 'text/html' }).send(html)
+    // สถานะมาจากชนิดหน้า หน้าไม่พบเป็น 404 หน้าที่มีจริงเป็น 200
+    // Content-Type บอกเบราว์เซอร์ว่าคำตอบนี้คือหน้า HTML
+    res.status(rendered.status ?? 200).set({ 'Content-Type': 'text/html' }).send(html)
   } catch (e) {
+    // ตอนพัฒนา ให้ Vite ชี้สแตกกลับไปไฟล์ต้นทาง จะได้อ่านบรรทัดที่พังได้
     vite?.ssrFixStacktrace(e)
     console.log(e.stack)
+    // ส่งข้อความผิดพลาดกลับไป ทั้งสถานะ 500 ให้รู้ว่าเซิร์ฟเวอร์เรนเดอร์ไม่สำเร็จ
     res.status(500).end(e.stack)
   }
 })
 
+// รวบรวม IPv4 ของเครื่องนี้ที่ไม่ใช่ 127.0.0.1
+// ใช้พิมพ์ลิงก์ให้เปิดหน้าเดิมจากมือถือในเครือข่ายเดียวกัน
 function phoneAddresses() {
   return Object.values(os.networkInterfaces())
     .flat()
@@ -73,7 +120,8 @@ function phoneAddresses() {
     .map((net) => net.address)
 }
 
-// Start http server
+// 0.0.0.0 คือฟังทุกช่องทางของเครื่อง ไม่จำกัดแค่ localhost
+// มือถือเครื่องอื่นจึงเข้าผ่าน IP ที่พิมพ์ด้านล่างได้
 app.listen(port, '0.0.0.0', () => {
   console.log(`Server started at http://localhost:${port}`)
   for (const address of phoneAddresses()) {

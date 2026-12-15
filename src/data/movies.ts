@@ -1,24 +1,36 @@
+// ไฟล์นี้คือรายการหนังเข้าฉายปี 2026 ทั้งปี เป็นต้นทางของหน้ารายเดือน
+// แต่ละก้อนคือหนึ่งเรื่อง เรียงตามเดือน จาก month 1 ไปจนถึง month 12
+// อ่านก้อนแรกเป็นแบบ แล้วก้อนที่เหลือใช้ฟิลด์ชุดเดียวกัน
+//
+// หน้ารายเดือนไม่ได้เอาทั้งก้อนไปโชว์เอง
+// MonthPage เรียก moviesInMonth ท้ายไฟล์เพื่อคัดเฉพาะเดือนนั้น
+// แล้ว catalog.ts แปลงแต่ละเรื่องเป็นการ์ด
+//
+// หน้าแรกและหน้าหนังน่าดูปี 2026 ไม่ได้โชว์ทุกเรื่องในไฟล์นี้
+// selections.ts เลือกเฉพาะรหัสที่ต้องการ เช่น "spider-man" แล้วค่อยกลับมาหาในอาร์เรย์นี้
 export type Movie = {
-  id: string
-  title: string
-  director: string
-  countries: string[]
-  month: number
-  dateLabel: string
-  genres: string[]
-  poster: string
-  synopsis: string
-  why: string
+  id: string // รหัสไม่ซ้ำ ใช้ในลิงก์ # และในรายการเลือกของ selections.ts
+  title: string // ชื่อเรื่องบนการ์ด
+  director: string // ผู้กำกับ ใช้ทั้งโชว์และให้ช่องค้นหาเจอ
+  countries: string[] // ประเทศ ถูกต่อกันไปโชว์เป็น place บนการ์ด
+  month: number // เลขเดือน 1–12 จับคู่กับ months.ts เพื่อจัดหน้า /2026/01
+  dateLabel: string // ข้อความวันเข้าฉาย ไปอยู่บรรทัดล่างของการ์ด
+  genres: string[] // แนว ใช้ทำปุ่มกรองใน MovieBrowser
+  poster: string // ที่อยู่รูปโปสเตอร์
+  synopsis: string // เรื่องย่อบนการ์ด และอยู่ในขอบเขตคำค้น
+  why: string // เหตุผลที่เลือกเรื่องนี้ โชว์บนเรื่องอันดับหนึ่งของหน้าแรก
+  // ยังไม่ถูกวาดบนหน้าเว็บ เก็บธงไว้กับเรื่องที่กองบรรณาธิการอยากดัน
+  // วิธีใช้: if (movie.featured) แล้วใส่ป้ายบนการ์ด หรือกรองไปไว้ส่วนไฮไลต์
   featured?: boolean
 }
 
 export const movies: Movie[] = [
   {
-    id: 'greenland-2',
+    id: 'greenland-2', // รหัสเรื่อง ห้ามซ้ำกับเรื่องอื่น
     title: 'Greenland 2: Migration',
     director: 'Ric Roman Waugh',
     countries: ['สหรัฐอเมริกา'],
-    month: 1,
+    month: 1, // อยู่หน้ามกราคม /2026/01
     dateLabel: 'เข้าฉาย 9 มกราคม 2026',
     genres: ['ภัยพิบัติ'],
     poster: 'https://upload.wikimedia.org/wikipedia/en/6/68/Greenland_-_Migration.jpg',
@@ -767,6 +779,9 @@ export const movies: Movie[] = [
   },
 ]
 
+// รับเลขเดือนแล้วคืนเฉพาะเรื่องของเดือนนั้น ตามลำดับที่เขียนไว้ในอาร์เรย์
+// MonthPage เรียกฟังก์ชันนี้ เช่น เปิด /2026/07 แล้วส่ง 7 เข้ามา
+// ได้เฉพาะเรื่องที่ month เป็น 7 จากนั้นหน้าเว็บค่อยแปลงเป็นการ์ด
 export function moviesInMonth(month: number) {
   return movies.filter((movie) => movie.month === month)
 }

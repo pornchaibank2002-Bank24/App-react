@@ -3,8 +3,11 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
+// รายการดึงลงสำเร็จรูป ใช้เลือกแนวหนังบนมือถือ
+// Root เก็บค่าที่เลือก (value) และเรียก onValueChange เมื่อผู้ใช้เปลี่ยนข้อ ไม่ได้ใส่สไตล์เอง
 const Select = SelectPrimitive.Root
 
+// กรอบรวมตัวเลือกเป็นกลุ่ม className ที่ส่งมาทับระยะขอบได้
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
     <SelectPrimitive.Group
@@ -15,6 +18,7 @@ function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   )
 }
 
+// ข้อความในปุ่ม แสดงค่าที่เลือกอยู่ กินพื้นที่ที่เหลือและชิดซ้าย
 function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
@@ -25,6 +29,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   )
 }
 
+// ปุ่มที่กดเพื่อเปิดรายการ children คือ SelectValue size เลือกความสูงของปุ่ม
 function SelectTrigger({
   className,
   size = "default",
@@ -36,14 +41,17 @@ function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
+      // data-size ให้คลาส data-[size=default] (32px) หรือ data-[size=sm] (28px) ทำงาน
       data-size={size}
       className={cn(
+        // สไตล์ปุ่ม: ข้อความซ้าย ไอคอนขวา วงแหวนตอนโฟกัส และสถานะ disabled
         "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
     >
       {children}
+      {/* ลูกศรลงท้ายปุ่ม render ใส่ไอคอนแทนเนื้อหาเริ่มต้นของ Base UI */}
       <SelectPrimitive.Icon
         render={
           <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
@@ -53,6 +61,7 @@ function SelectTrigger({
   )
 }
 
+// แผงรายการที่โผล่เมื่อกดปุ่ม ค่าเริ่มต้นอยู่ใต้ปุ่ม ห่าง 4px และกว้างเท่าปุ่ม
 function SelectContent({
   className,
   children,
@@ -68,7 +77,9 @@ function SelectContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
   return (
+    // Portal เรนเดอร์แผงนอกลำดับ DOM ของพ่อแม่ เพื่อไม่ให้ถูกกรอบตัด
     <SelectPrimitive.Portal>
+      {/* Positioner วางแผงให้ชิดปุ่มตาม side, align และระยะห่าง */}
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
@@ -80,10 +91,15 @@ function SelectContent({
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
-          className={cn("relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95", className )}
+          className={cn(
+            // กล่องรายการ: สูงไม่เกินพื้นที่ที่เหลือ กว้างเท่าปุ่ม เลื่อนได้ มีเงาและแอนิเมชันเปิดปิด
+            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            className
+          )}
           {...props}
         >
           <SelectScrollUpButton />
+          {/* List คือบริเวณตัวเลือก children เป็น SelectItem */}
           <SelectPrimitive.List>{children}</SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
@@ -92,6 +108,7 @@ function SelectContent({
   )
 }
 
+// หัวข้อของกลุ่มตัวเลือก ตัวเล็กและสีจาง
 function SelectLabel({
   className,
   ...props
@@ -105,6 +122,7 @@ function SelectLabel({
   )
 }
 
+// หนึ่งแถวในรายการ children คือข้อความของตัวเลือก เช่น ชื่อแนวหนัง
 function SelectItem({
   className,
   children,
@@ -114,6 +132,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
+        // แถวเต็มความกว้าง เว้นที่ขวาไว้ให้เครื่องหมายถูก เปลี่ยนสีเมื่อโฟกัส
         "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
@@ -122,6 +141,7 @@ function SelectItem({
       <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
         {children}
       </SelectPrimitive.ItemText>
+      {/* โผล่เฉพาะแถวที่ถูกเลือก วางเครื่องหมายถูกชิดขวา */}
       <SelectPrimitive.ItemIndicator
         render={
           <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
@@ -133,6 +153,7 @@ function SelectItem({
   )
 }
 
+// เส้นแบ่งระหว่างกลุ่มตัวเลือก คลิกไม่ได้
 function SelectSeparator({
   className,
   ...props
@@ -146,6 +167,7 @@ function SelectSeparator({
   )
 }
 
+// ลูกศรเลื่อนขึ้น โผล่เมื่อมีตัวเลือกอยู่เหนือกรอบที่มองเห็น
 function SelectScrollUpButton({
   className,
   ...props
@@ -165,6 +187,7 @@ function SelectScrollUpButton({
   )
 }
 
+// ลูกศรเลื่อนลง โผล่เมื่อมีตัวเลือกอยู่ใต้กรอบที่มองเห็น
 function SelectScrollDownButton({
   className,
   ...props
