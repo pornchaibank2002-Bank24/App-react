@@ -12,7 +12,7 @@ import { topWatched2026 } from '../data/selections'
 // ข้อมูลแบ่งไปสามจุดบนหน้านี้
 // 1. การ์ดอันดับ 1 (lead) โชว์เป็นบล็อกใหญ่ด้านบน พร้อมเรื่องย่อและเหตุผล
 // 2. การ์ดทั้ง 10 ใบ ส่งเข้า MovieBrowser เพื่อให้เลือกแนวและค้นหาได้
-// 3. ArticleSection อ่านบทความจาก data/blogPosts.js คนละชุดกับอันดับหนัง
+// 3. ArticleSection อ่านข่าว รางวัล และรายได้จาก data/editorials.ts
 //
 // อยากให้เรื่องหนึ่งขึ้น 10 อันดับหน้าแรก
 // - ถ้าเรื่องอยู่ใน movies.ts อยู่แล้ว ให้ใส่ id ของเรื่องนั้นใน mostWatchedOrder
@@ -75,7 +75,7 @@ function HomePage() {
         <MovieBrowser movies={topTen} />
       </section>
 
-      {/* ส่วนบทความแยกจากอันดับ เพิ่มบทความที่ data/blogPosts.js */}
+      {/* ส่วนบทความอยู่ท้ายหน้า อันดับหนังด้านบนไม่ถูกแทนที่ */}
       <ArticleSection />
     </div>
   )

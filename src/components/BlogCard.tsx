@@ -17,12 +17,13 @@ function BlogCard({ image, category, title, description, author, date, href }: B
 
   return (
     // กรอบการ์ด เรียงรูปไว้บน ข้อความไว้ล่าง
-    <div className="group flex flex-col gap-4">
-      {/* มีลิงก์: คลิกรูปแล้วไปหน้า href เช่น /2026/07#the-odyssey */}
+    <div className="group flex h-full flex-col gap-4">
+      {/* มีลิงก์: คลิกรูปแล้วไปหน้า href เช่น /2026/07#the-odyssey
+          object-contain โชว์โปสเตอร์ทั้งใบ จะได้ไม่ตัดหัวเรื่องบนรูป */}
       {href ? (
         <a href={href} className="block overflow-hidden rounded-xl bg-sand">
           <img
-            className="aspect-[16/10] w-full object-cover motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
+            className="aspect-[16/10] w-full object-contain motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
             src={image}
             alt={title}
             loading="lazy"
@@ -32,10 +33,10 @@ function BlogCard({ image, category, title, description, author, date, href }: B
       ) : (
         // ไม่มีลิงก์: แสดงรูปอย่างเดียว กดแล้วไม่ไปไหน
         <div className="overflow-hidden rounded-xl bg-sand">
-          <img className="aspect-[16/10] w-full object-cover" src={image} alt={title} />
+          <img className="aspect-[16/10] w-full object-contain" src={image} alt={title} />
         </div>
       )}
-      <div className="flex flex-col">
+      <div className="flex flex-1 flex-col">
         {/* ป้ายแนว อยู่เหนือชื่อเรื่อง */}
         <div className="flex">
           <span className="mb-2 rounded-full bg-moss-soft px-3 py-1 text-sm font-semibold text-moss">{category}</span>
@@ -43,16 +44,17 @@ function BlogCard({ image, category, title, description, author, date, href }: B
         {/* มีลิงก์: คลิกชื่อเรื่องแล้วไปหน้าเดียวกับรูป */}
         {href ? (
           <a href={href}>
-            <h2 className="mb-2 line-clamp-2 text-start text-xl font-bold text-ink group-hover:underline">{title}</h2>
+            <h2 className="mb-2 line-clamp-2 min-h-14 text-start text-xl leading-7 font-bold text-ink group-hover:underline">{title}</h2>
           </a>
         ) : (
           // ไม่มีลิงก์: ชื่อเรื่องเป็นข้อความธรรมดา
-          <h2 className="mb-2 line-clamp-2 text-start text-xl font-bold text-ink">{title}</h2>
+          <h2 className="mb-2 line-clamp-2 min-h-14 text-start text-xl leading-7 font-bold text-ink">{title}</h2>
         )}
         {/* คำโปรย แสดงได้ไม่เกินสามบรรทัด */}
-        <p className="mb-4 flex-grow line-clamp-3 text-sm leading-6 text-ash">{description}</p>
-        {/* ท้ายการ์ด: วงกลมตัวอักษร แล้วตามด้วยชื่อผู้เขียนและวันที่ */}
-        <div className="flex items-center text-sm text-copy">
+        <p className="mb-4 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-ash">{description}</p>
+        {/* ท้ายการ์ด: วงกลมตัวอักษร แล้วตามด้วยชื่อผู้เขียนและวันที่
+            mt-auto ดันแถวนี้ลงก้นการ์ด เมื่อคำโปรยสั้นยาวไม่เท่ากัน */}
+        <div className="mt-auto flex items-center text-sm text-copy">
           <span
             aria-hidden="true"
             className="mr-2 flex h-8 w-8 items-center justify-center rounded-full bg-stone text-xs font-semibold text-white"
