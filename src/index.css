@@ -1,3 +1,20 @@
+/* สไตล์ทั้งเว็บ ถูกโหลดจาก entry-client.tsx และจาก <link> ใน index.html
+   ไม่มีข้อมูลหนังในไฟล์นี้ มีแค่สี ฟอนต์ และระยะที่ใช้ร่วมกัน
+
+   สีของเว็บนี้อยู่ที่ --color-* ในบล็อก @theme ด้านล่าง เรียกเป็นคลาส Tailwind
+   หัวข้อ text-ink | ปุ่ม text-stone bg-stone | เนื้อหา text-copy
+   คำอธิบาย text-ash | ป้ายเล็ก text-mist | พื้น bg-paper bg-sand | เส้น border-line
+   เปลี่ยนโทนทั้งเว็บที่ค่าเหล่านี้ที่เดียว อย่าเขียนรหัสสีซ้ำในคอมโพเนนต์
+
+   หัวข้อใช้ font-serif จากฟอนต์ในเครื่อง จึงไม่ต้องโหลดไฟล์เพิ่ม
+   ถ้าจะเปลี่ยนเป็นฟอนต์เว็บ ติดตั้งแล้วแก้บรรทัด --font-serif ที่เดียว เช่น
+   npm install @fontsource/noto-serif-thai
+   แล้วเพิ่มบรรทัดนี้ไว้กับ @import ด้านบน: @import "@fontsource/noto-serif-thai/600.css";
+   และตั้ง --font-serif: "Noto Serif Thai", Georgia, serif;
+
+   บล็อก :root และ .dark ด้านล่างเป็นค่าของคอมโพเนนต์สำเร็จรูป (ปุ่ม ช่องค้น)
+   คนละชุดกับ --color-ink ที่หน้าเว็บใช้เอง แก้สีการ์ดหนังที่ @theme */
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -5,6 +22,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* กันเบราว์เซอร์มือถือขยายตัวอักษรเองจนเลย์เอาต์เลื่อน */
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -12,9 +30,6 @@ html {
 body {
   margin: 0;
   overflow-x: clip;
-  background: #faf9f7;
-  color: #292722;
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
 }
 
 #root {
@@ -28,9 +43,34 @@ p {
   margin: 0;
 }
 
+/* การ์ดแต่ละใบมี id เป็นรหัสเรื่อง
+   ลิงก์แบบ /2026/07#the-odyssey จะเลื่อนมาหยุดที่ article นั้น
+   ระยะนี้เผื่อแถบเมนูที่ตรึงด้านบน ไม่ให้หัวการ์ดถูกเมนูบัง */
+article[id] {
+  scroll-margin-top: calc(4.75rem + env(safe-area-inset-top, 0px));
+}
+
+/* ชื่อสีและฟอนต์ที่คอมโพเนนต์เรียกเป็นคลาส เช่น bg-sand, text-ink, font-serif
+   --color-sidebar และ --color-chart เป็นของชุดคอมโพเนนต์สำเร็จรูป
+   หน้าหนังใช้กลุ่ม ink, stone, copy, ash, mist, line, paper, sand, sage, moss */
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', sans-serif;
+  --font-sans: "Geist Variable", "Segoe UI", "Leelawadee UI", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Leelawadee UI", Georgia, serif;
+  --color-ink: #1c1b19;
+  --color-stone: #292722;
+  --color-copy: #3a3632;
+  --color-ash: #6f6a64;
+  --color-mist: #8a847c;
+  --color-line: #eceae6;
+  --color-line-strong: #bdb9b2;
+  --color-paper: #faf9f7;
+  --color-sand: #f3f1ee;
+  --color-sand-deep: #e7e4df;
+  --color-sage: #5c674f;
+  --color-sage-soft: #a6b89b;
+  --color-moss: #3f6b45;
+  --color-moss-soft: #e4efe0;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -71,9 +111,10 @@ p {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* ค่าตั้งต้นโหมดสว่างของช่องค้นและปุ่มสำเร็จรูป ไม่ใช่สีการ์ดหนัง */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: #ffffff;
+  --foreground: #292722;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -106,6 +147,7 @@ p {
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* โหมดมืดของคอมโพเนนต์สำเร็จรูป หน้านี้ยังไม่ได้สลับไปใช้คลาส .dark */
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -140,6 +182,7 @@ p {
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* ค่าที่ใช้กับทุกแท็ก: เส้นขอบตามโทเคน, พื้นหลังทั้งหน้า, ฟอนต์ตัวเนื้อหา */
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -1,9 +1,19 @@
 import type { CardMovie } from './catalog'
 import { yearPath } from './years'
 
+// ไฟล์นี้เก็บหนังน่าดูของปีเก่า 2016–2025 ในรูปการ์ดที่พร้อมโชว์แล้ว
+// ไม่ได้เก็บแบบ movies.ts เพราะปีเหล่านี้ไม่มีหน้ารายเดือนให้ลิงก์ไป
+// การ์ดจึงชี้กลับมาที่หน้ารายปีของตัวเอง เช่น /year/2016#zootopia
+//
+// YearPage ไม่ได้อ่านไฟล์นี้ตรง ๆ
+// มันเรียก picksForYear ใน selections.ts แล้วฟังก์ชันนั้นค่อยมาหยิบ archiveByYear[ปี]
+// ปี 2026 ไม่มีในไฟล์นี้ เพราะเรื่องปีนั้นถูกเลือกด้วยรหัสจาก movies.ts
+//
+// แต่ละบรรทัด film(...) คือหนึ่งเรื่อง ลำดับค่าที่ส่งเข้าคือ
+// ปี, รหัสเรื่อง, ชื่อเรื่อง, ผู้กำกับ, แนว, ที่อยู่รูป, เรื่องย่อ, เหตุผลที่เลือก
 function film(
-  year: number,
-  id: string,
+  year: number, // ปีของหน้ารายปี ไปอยู่บรรทัดล่างของการ์ด
+  id: string, // รหัสเรื่อง ใช้กระโดดมาที่การ์ด เช่น #zootopia
   title: string,
   director: string,
   genres: string[],
@@ -19,11 +29,14 @@ function film(
     poster,
     synopsis,
     why,
-    meta: String(year),
-    href: `${yearPath(year)}#${id}`,
+    meta: String(year), // การ์ดปีเก่าโชว์เลขปีแทนวันเข้าฉาย
+    href: `${yearPath(year)}#${id}`, // เช่น /year/2016#zootopia
   }
 }
 
+// กุญแจคือเลขปี ค่าคือรายการการ์ดของปีนั้น เรียงตามลำดับที่อยากให้โชว์
+// เปิด /year/2016 แล้วหน้าเว็บอ่าน archiveByYear[2016]
+// เพิ่มเรื่องในปีย้อนหลังให้ใส่ film(...) ต่อในอาร์เรย์ของปีนั้น
 export const archiveByYear: Record<number, CardMovie[]> = {
   2016: [
     film(2016, 'zootopia', 'Zootopia', 'Byron Howard, Rich Moore', ['แอนิเมชัน'], 'https://upload.wikimedia.org/wikipedia/en/9/96/Zootopia_%28movie_poster%29.jpg', 'กระต่ายตำรวจหน้าใหม่ต้องจับคู่กับจิ้งจอกในเมืองที่สัตว์อยู่ร่วมกัน แต่ความกลัวระหว่างชนิดยังไม่หายไป', 'แอนิเมชันที่ทั้งเด็กและผู้ใหญ่ดูได้ และบทเรื่องอคติยังคมอยู่'),

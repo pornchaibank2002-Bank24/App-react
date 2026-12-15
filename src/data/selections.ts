@@ -2,6 +2,16 @@ import { archiveByYear } from './archive'
 import { toCard, type CardMovie } from './catalog'
 import { movies } from './movies'
 
+// ไฟล์นี้เป็นคนตัดสินว่า "เรื่องไหนได้ขึ้นหน้าไหน" ไม่ได้เก็บเรื่องย่อเอง
+// มันถือแค่รหัสเรื่อง แล้วไปหยิบข้อมูลเต็มจาก movies.ts หรือการ์ดสำเร็จจาก archive.ts
+//
+// มีสองหน้าที่เรียกไฟล์นี้
+// - HomePage เรียก topWatched2026() เพื่อได้ 10 อันดับบนหน้าแรก
+// - YearPage เรียก picksForYear(ปี) เพื่อได้รายการหนังน่าดูของปีนั้น
+//
+// รหัสเรื่องที่กองบรรณาธิการเลือกไว้ในหน้าหนังน่าดูปี 2026
+// ลำดับในอาร์เรย์นี้คือลำดับการ์ดบน /year/2026
+// รหัสต้องสะกดตรงกับ id ใน movies.ts เช่น "the-odyssey"
 const worthWatching2026 = [
   'the-odyssey',
   'hail-mary',
@@ -13,6 +23,10 @@ const worthWatching2026 = [
   'spider-man',
 ]
 
+// ลำดับรายได้ทั่วโลกปี 2026
+// ตัวแรกคืออันดับ 1 บนหน้าแรก ตัวสุดท้ายคืออันดับ 10
+// รหัสส่วนใหญ่อยู่ใน movies.ts
+// "pegasus-3" กับ "obsession" ไม่มีรอบในหน้ารายเดือน จึงไปอ่านการ์ดจาก extraHits
 const mostWatchedOrder = [
   'spider-man',
   'the-odyssey',
@@ -26,6 +40,10 @@ const mostWatchedOrder = [
   'obsession',
 ]
 
+// การ์ดของเรื่องที่อยู่ใน 10 อันดับ แต่ไม่มีอยู่ใน movies.ts
+// ฟิลด์เหมือน CardMovie ใน catalog.ts
+// href ชี้กลับมาที่หน้าแรก เช่น /#pegasus-3 เพราะไม่มีหน้ารายเดือนให้ไป
+// กุญแจของออบเจกต์ต้องตรงกับรหัสใน mostWatchedOrder
 const extraHits: Record<string, CardMovie> = {
   'pegasus-3': {
     id: 'pegasus-3',
@@ -53,11 +71,19 @@ const extraHits: Record<string, CardMovie> = {
   },
 }
 
+// รวม 10 อันดับให้เป็นการ์ด แล้วใส่เลขอันดับให้แต่ละใบ
+// HomePage เรียกฟังก์ชันนี้ครั้งเดียว แล้วส่งผลเข้า MovieBrowser
+//
+// เดินทีละรหัสใน mostWatchedOrder
+// 1. ถ้ามีใน extraHits ใช้การ์ดนั้นเลย แล้วเติม rank
+// 2. ถ้ามีใน movies.ts ส่งเข้า toCard เพื่อประกอบลิงก์หน้ารายเดือน แล้วเติม rank
+// 3. ถ้าหาไม่เจอทั้งสองที่ หยุดพร้อมบอกว่ารหัสไหนหาย เพื่อไม่ให้หน้าแรกโชว์อันดับขาดโดยไม่มีใครรู้
 export function topWatched2026(): CardMovie[] {
+  // ทำแผนที่จากรหัสเรื่องไปยังข้อมูลหนังเต็ม จะได้ไม่ต้องวนหาใหม่ทุกอันดับ
   const byId = new Map(movies.map((movie) => [movie.id, movie]))
 
   return mostWatchedOrder.map((id, index) => {
-    const rank = index + 1
+    const rank = index + 1 // ลำดับในอาร์เรย์เริ่มที่ 0 จึงบวกหนึ่งเป็นอันดับที่โชว์
     const extra = extraHits[id]
     if (extra) return { ...extra, rank }
     const movie = byId.get(id)
@@ -66,6 +92,14 @@ export function topWatched2026(): CardMovie[] {
   })
 }
 
+// คืนรายการหนังน่าดูของปีที่ผู้ใช้เปิด YearPage เรียกฟังก์ชันนี้
+//
+// ปีอื่นที่ไม่ใช่ 2026 อ่านการ์ดสำเร็จรูปจาก archive.ts
+// ถ้าไม่มีปีนั้นในคลัง จะคืนรายการว่าง หน้าเว็บจึงไม่พัง
+//
+// ปี 2026 ไม่อ่าน archive เพราะเรื่องอยู่เป็นข้อมูลเต็มใน movies.ts
+// ฟังก์ชันจึงเดินตาม worthWatching2026 ทีละรหัส แล้วแปลงเป็นการ์ด
+// รหัสที่สะกดไม่ตรงจะถูกข้ามไป ต่างจาก topWatched2026 ที่เลือกจะหยุดให้เห็นทันที
 export function picksForYear(year: number): CardMovie[] {
   if (year !== 2026) return archiveByYear[year] ?? []
 
