@@ -8,17 +8,21 @@
 // หกเรื่องแรกเป็นหน้าแรก ที่เหลือโผล่เมื่อกด View more ทีละหกเรื่อง
 // รูปและชื่อเรื่องมาจาก movies.ts กับ archive.ts จะได้กดแล้วไปเจอการ์ดเรื่องนั้น
 
+// ชื่อหมวดที่ปุ่มกรองใช้ได้ มีแค่สามค่านี้
+// "ไฮไลต์" ไม่ได้อยู่ในชนิดนี้ เพราะมันไม่ใช่หมวดของบทความ เป็นปุ่มที่แปลว่าเอาทุกหมวด
 export type EditorialCategory = 'ข่าวหนัง' | 'รางวัล' | 'รายได้'
 
+// หนึ่งบทความที่ ArticleSection ส่งต่อให้ BlogCard
+// ทุกก้อนในอาร์เรย์ด้านล่างต้องมีฟิลด์ครบชุดนี้
 export type Editorial = {
-  id: number
-  image: string
-  category: EditorialCategory
-  title: string
-  description: string
-  author: string
-  date: string
-  href: string
+  id: number // รหัสไม่ซ้ำ ใช้เป็น key ตอน React วาดการ์ดใหม่ จะได้ไม่สลับใบ
+  image: string // ที่อยู่โปสเตอร์ ใส่ในรูปบนการ์ด
+  category: EditorialCategory // ป้ายบนการ์ด และใช้เทียบกับปุ่มหมวด
+  title: string // หัวข้อที่กดได้
+  description: string // คำโปรยใต้หัวข้อ แสดงได้ไม่เกินสามบรรทัด
+  author: string // ชื่อคอลัมน์ ท้ายการ์ด ตัวอักษรแรกที่อ่านออกไปอยู่ในวงกลม
+  date: string // วันเข้าฉาย หรือปีของรางวัล โชว์ต่อจากชื่อคอลัมน์
+  href: string // ปลายทางเมื่อกดรูปหรือหัวข้อ เช่น /2026/07#spider-man หรือ /year/2019#parasite
 }
 
 export const editorials: Editorial[] = [
