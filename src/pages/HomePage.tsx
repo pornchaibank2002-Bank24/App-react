@@ -1,6 +1,7 @@
 import ArticleSection from '../components/ArticleSection'
 import MovieBrowser from '../components/MovieBrowser'
 import { topWatched2026 } from '../data/selections'
+import type { PostList } from '../lib/posts'
 
 // หน้าแรก เปิดเมื่อ url เป็น "/"
 // App.tsx เป็นคนเลือกเรนเดอร์ไฟล์นี้ ไม่ได้รับ props
@@ -12,14 +13,15 @@ import { topWatched2026 } from '../data/selections'
 // ข้อมูลแบ่งไปสามจุดบนหน้านี้
 // 1. การ์ดอันดับ 1 (lead) โชว์เป็นบล็อกใหญ่ด้านบน พร้อมเรื่องย่อและเหตุผล
 // 2. การ์ดทั้ง 10 ใบ ส่งเข้า MovieBrowser เพื่อให้เลือกแนวและค้นหาได้
-// 3. ArticleSection อ่านข่าว รางวัล และรายได้จาก data/editorials.ts
+// 3. ArticleSection ขอข่าว รางวัล และรายได้จาก /api/posts
+//    initialList คือหกเรื่องแรกที่เซิร์ฟเวอร์เตรียมไว้แล้ว จะได้ไม่กระพริบตอนเปิดหน้า
 //
 // อยากให้เรื่องหนึ่งขึ้น 10 อันดับหน้าแรก
 // - ถ้าเรื่องอยู่ใน movies.ts อยู่แล้ว ให้ใส่ id ของเรื่องนั้นใน mostWatchedOrder
 //   ลำดับในอาร์เรย์คืออันดับที่โชว์ ตัวแรกคืออันดับ 1
 // - ถ้าเรื่องไม่มีหน้ารายเดือน ให้เพิ่มการ์ดใน extraHits ของ selections.ts
 //   แล้วใส่ id เดียวกันลงใน mostWatchedOrder
-function HomePage() {
+function HomePage({ initialList }: { initialList?: PostList }) {
   // การ์ด 10 ใบเรียงตามรายได้ แต่ละใบมี rank 1–10 และ href ไปหน้ารายเดือน
   const topTen = topWatched2026()
   // ตัวแรกของอาร์เรย์คือเรื่องที่โชว์ใหญ่ ถ้าไม่มีข้อมูลทั้งก้อน lead เป็น undefined
@@ -55,7 +57,7 @@ function HomePage() {
               src={lead.poster}
               alt={`โปสเตอร์เรื่อง ${lead.title}`}
               fetchPriority="high"
-              className="aspect-[2/3] w-full object-cover motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
+              className="aspect-2/3 w-full object-cover motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
             />
           </a>
 
@@ -76,7 +78,7 @@ function HomePage() {
       </section>
 
       {/* ส่วนบทความอยู่ท้ายหน้า อันดับหนังด้านบนไม่ถูกแทนที่ */}
-      <ArticleSection />
+      <ArticleSection initialList={initialList} />
     </div>
   )
 }

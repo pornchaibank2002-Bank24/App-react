@@ -24,7 +24,7 @@ function MonthMenu({ activeMonth }: { activeMonth?: number }) {
 
       {/* เปิดอยู่ค่อยสร้างตาราง ปิดแล้วเอาออกจากหน้า */}
       {open ? (
-        <div className="fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top,0px))] z-30 max-h-[min(28rem,calc(100dvh-6rem))] overflow-y-auto rounded-2xl border border-line bg-white p-3 shadow-lg sm:absolute sm:inset-x-auto sm:top-[calc(100%+0.6rem)] sm:left-0 sm:max-h-none sm:w-[19rem]">
+        <div className="fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top,0px))] z-30 max-h-[min(28rem,calc(100dvh-6rem))] overflow-y-auto rounded-2xl border border-line bg-white p-3 shadow-lg sm:absolute sm:inset-x-auto sm:top-[calc(100%+0.6rem)] sm:left-0 sm:max-h-none sm:w-76">
           <p className="px-1 pb-2 text-[11px] tracking-wide text-mist">เลือกเดือนในปี 2026</p>
           <div className="grid grid-cols-3 gap-2">
             {months.map((month) => {

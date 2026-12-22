@@ -10,19 +10,21 @@ import { filmYears } from '../data/years'
 // - entry-server.tsx เรียก matchRoute แล้วเอา pageTitle กับ pageDescription
 //   ไปใส่บนแท็บเบราว์เซอร์และคำอธิบายตอนแชร์ลิงก์
 //
-// ผลลัพธ์มีหกแบบเท่านั้น
+// ผลลัพธ์มีเจ็ดแบบเท่านั้น
 // - home คือหน้าแรก ที่อยู่ "/"
 // - month พร้อมเลขเดือน 1–12 ที่อยู่แบบ "/2026/07"
 // - year พร้อมเลขปี ที่อยู่แบบ "/year/2024"
 // - login คือหน้าเข้าสู่ระบบ ที่อยู่ "/login"
 // - register คือหน้าสมัครสมาชิก ที่อยู่ "/register"
-// - not-found คือที่อยู่ที่ไม่อยู่ในห้าแบบด้านบน
+// - post พร้อมรหัสบทความ ที่อยู่แบบ "/post/1"
+// - not-found คือที่อยู่ที่ไม่อยู่ในหกแบบด้านบน
 export type Route =
   | { name: 'home' }
   | { name: 'month'; month: number }
   | { name: 'year'; year: number }
   | { name: 'login' }
   | { name: 'register' }
+  | { name: 'post'; postId: number }
   | { name: 'not-found' }
 
 // จัดที่อยู่ให้เทียบกันได้ ก่อนส่งเข้า matchRoute
@@ -38,6 +40,7 @@ export function normalizePath(url: string) {
   }
   return withSlash === '' ? '/' : withSlash
 }
+// ตัดส่วนเกิน → เติมหน้าถ้าขาด → ลบท้ายถ้ามี → ส่งค่ากลับ
 
 // รับที่อยู่แล้วคืนว่าต้องเปิดหน้าไหน
 // ตรวจทีละแบบ เจอแล้วคืนทันที ไม่ตรวจแบบถัดไป
@@ -49,7 +52,10 @@ export function normalizePath(url: string) {
 //    เพิ่มปีในข้อมูลแล้วเส้นทางนี้ตามมาเอง ไม่ต้องมาแก้รูปแบบตรงนี้
 // 4. "/login" เป็นหน้าเข้าสู่ระบบ ปุ่ม Log in ในเมนูมือถือชี้มาที่นี่
 // 5. "/register" เป็นหน้าสมัครสมาชิก ปุ่ม Sign up ในเมนูมือถือชี้มาที่นี่
-// 6. ที่เหลือเป็นหน้าไม่พบ
+// 6. "/post/" ตามด้วยเลขจำนวนเต็มบวก เป็นหน้าอ่านบทความ เช่น /post/1
+//    /post/01 ไม่ผ่าน เพราะเลขต้องไม่มีศูนย์นำหน้า
+//    รหัสที่ไม่มีในข้อมูลยังเข้าเงื่อนไขนี้ แล้วหน้าอ่านค่อยตอบว่าไม่พบบทความ
+// 7. ที่เหลือเป็นหน้าไม่พบ
 export function matchRoute(url: string): Route {
   const path = normalizePath(url)
   if (path === '/') return { name: 'home' }
@@ -66,8 +72,17 @@ export function matchRoute(url: string): Route {
     return { name: 'year', year: Number(yearMatch[1]) }
   }
 
+  const postMatch = path.match(/^\/post\/([1-9][0-9]*)$/)
+  if (postMatch) {
+    return { name: 'post', postId: Number(postMatch[1]) }
+  }
+
   return { name: 'not-found' }
 }
+//- normalizePath() จัดระเบียบ URL
+//- matchRoute() ตรวจสอบว่าเป็นหน้าอะไร
+//- Regex ตรวจสอบรูปแบบเดือนและปี
+//- return ส่งข้อมูลกลับไปให้ส่วนอื่นนำไปแสดงผล
 
 // ข้อความบนแท็บเบราว์เซอร์ ให้คนที่แชร์ลิงก์รู้ว่าเป็นหน้าไหน
 // entry-server ใส่ผลลัพธ์นี้ใน <title>
@@ -81,8 +96,17 @@ export function pageTitle(route: Route) {
   }
   if (route.name === 'login') return 'เข้าสู่ระบบ · หนังต่างประเทศปี 2026'
   if (route.name === 'register') return 'สมัครสมาชิก · หนังต่างประเทศปี 2026'
+  if (route.name === 'post') return 'บทความหนัง · หนังต่างประเทศปี 2026'
   return 'ไม่พบหน้า · หนังต่างประเทศปี 2026'
 }
+/*
+ฟังก์ชัน pageTitle ทำหน้าที่กำหนดชื่อหน้าเว็บไซต์ตาม Route ที่ได้รับมาจากฟังก์ชัน matchRoute 
+โดยใช้คำสั่ง if ตรวจสอบ Property ที่ชื่อ name ว่าผู้ใช้งานกำลังเข้าชมหน้าใด จากนั้นจะ Return ข้อความที่เหมาะสมกับหน้านั้นออกมา
+
+สำหรับหน้าประจำปีจะใช้ Template Literal ในการนำข้อมูลปีมาแทรกลงในข้อความ
+ ส่วนหน้าประจำเดือนจะเรียกใช้ฟังก์ชัน monthById เพื่อค้นหาชื่อเดือนจากเลขเดือน และใช้ Ternary Operator 
+ ตรวจสอบว่าพบข้อมูลหรือไม่ หากไม่พบก็จะใช้ข้อความสำรอง สุดท้ายจะนำข้อความที่ได้ไปกำหนดเป็นชื่อบนแท็บของ Browser ครับ 
+ */
 
 // คำอธิบายสั้นคู่กับ pageTitle
 // entry-server ใส่ผลลัพธ์นี้ใน <meta name="description">
@@ -96,5 +120,6 @@ export function pageDescription(route: Route) {
   }
   if (route.name === 'login') return 'เข้าสู่ระบบเพื่อจำชื่อบนเบราว์เซอร์เครื่องนี้'
   if (route.name === 'register') return 'สมัครสมาชิกแล้วกลับไปหน้าแรกในชื่อที่กรอก'
+  if (route.name === 'post') return 'อ่านบทความหนังจากกองบรรณาธิการของเว็บนี้'
   return 'ไม่พบหน้าที่ต้องการในเว็บหนังต่างประเทศปี 2026'
 }

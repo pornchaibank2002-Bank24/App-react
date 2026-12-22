@@ -1,3 +1,5 @@
+import { authorInitial } from '../lib/posts'
+
 // ข้อมูลหนึ่งบทความ ที่ ArticleSection ส่งเข้ามาจากการ์ดแต่ละใบ
 type BlogCardProps = {
   image: string // ที่อยู่โปสเตอร์ เอาไปใส่ใน <img>
@@ -6,39 +8,28 @@ type BlogCardProps = {
   description: string // คำโปรยใต้หัวข้อ
   author: string // ชื่อคอลัมน์ ท้ายการ์ด และใช้หยิบตัวอักษรไปใส่ในวงกลม
   date: string // วันหรือปี โชว์ต่อจากชื่อคอลัมน์
-  href?: string // หน้าหนังของเรื่องนั้น ถ้าไม่ส่งมา รูปกับหัวข้อกดไม่ได้
-}
-
-// สระที่เขียนนำหน้าพยางค์ไทย อย่าง โ ในคำว่า โน้ต
-// ถ้าหยิบตัวแรกตรง ๆ วงกลมจะได้แค่ "โ" ซึ่งอ่านไม่ออกว่าเป็นชื่อใคร
-const THAI_LEAD_VOWELS = 'เแโใไ'
-
-// หยิบตัวแรกที่อ่านเป็นชื่อได้
-// "กองบรรณาธิการ" ได้ ก, "โน้ตเข้าฉาย" ได้ น เพราะข้ามสระโ
-// ชื่อว่างได้ ? จะได้ไม่วางวงกลมเปล่า
-function authorInitial(author: string) {
-  const letters = [...author.trim()]
-  const letter = letters.find((item) => !THAI_LEAD_VOWELS.includes(item))
-  return letter || '?'
+  href?: string // หน้าอ่านบทความ เช่น /post/1 ถ้าไม่ส่งมา รูปกับหัวข้อกดไม่ได้
 }
 
 // การ์ดบทความหนึ่งเรื่อง รูปกับหัวข้อลิงก์ไปหน้าเดียวกัน
 // href ไม่ใส่มาจะไม่พาไปไหน อย่าใช้ '#' เพราะทำให้หน้าเลื่อนขึ้นบนสุด
+// หน้าแรกส่ง /post/รหัสมา ให้กดแล้วไปอ่านเนื้อหาเต็ม
 function BlogCard({ image, category, title, description, author, date, href }: BlogCardProps) {
   const initial = authorInitial(author)
+  // ส่งชื่อผู้เขียนเข้าไป → ดึงตัวอักษรย่อออกมา → เก็บไว้ในตัวแปร initial
 
   return (
     // h-full ให้การ์ดสูงเท่าช่องกริด
     // การ์ดสองใบในแถวเดียวกันจึงจบที่บรรทัดเดียวกัน แม้คำโปรยยาวไม่เท่ากัน
     <div className="group flex h-full flex-col gap-4">
-      {/* มีลิงก์: คลิกรูปแล้วไปหน้า href เช่น /2026/07#the-odyssey
+      {/* มีลิงก์: คลิกรูปแล้วไปหน้า href เช่น /post/2
           กรอบกว้าง 16:10 แต่โปสเตอร์เป็นแนวตั้ง
           object-contain ย่อรูปให้เห็นทั้งใบ พื้น sand คือที่ว่างสองข้าง
           ถ้าใช้ object-cover รูปจะถูกตัดหัวหรือชื่อเรื่องบนโปสเตอร์ */}
       {href ? (
         <a href={href} className="block overflow-hidden rounded-xl bg-sand">
           <img
-            className="aspect-[16/10] w-full object-contain motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
+            className="aspect-16/10 w-full object-contain motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
             src={image}
             alt={title}
             // รูปอยู่ท้ายหน้า จึงโหลดทีหลังรูปอันดับด้านบน
@@ -50,7 +41,7 @@ function BlogCard({ image, category, title, description, author, date, href }: B
       ) : (
         // ไม่มีลิงก์: แสดงรูปอย่างเดียว กดแล้วไม่ไปไหน
         <div className="overflow-hidden rounded-xl bg-sand">
-          <img className="aspect-[16/10] w-full object-contain" src={image} alt={title} />
+          <img className="aspect-16/10 w-full object-contain" src={image} alt={title} />
         </div>
       )}
       {/* flex-1 ให้ก้อนข้อความกินที่ที่เหลือใต้รูป
@@ -74,7 +65,7 @@ function BlogCard({ image, category, title, description, author, date, href }: B
         )}
         {/* คำโปรยแสดงได้สามบรรทัด leading-6 สามบรรทัดคือ 4.5rem
             min-h จองความสูงนี้ไว้เสมอ คำโปรยสั้นจึงไม่ดึงชื่อผู้เขียนลอยขึ้นมา */}
-        <p className="mb-4 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-ash">{description}</p>
+        <p className="mb-4 line-clamp-3 min-h-18 text-sm leading-6 text-ash">{description}</p>
         {/* ท้ายการ์ด: วงกลมตัวอักษร แล้วตามด้วยชื่อคอลัมน์และวัน
             mt-auto ดันแถวนี้ลงก้นการ์ด เมื่อคำโปรยสั้นยาวไม่เท่ากัน
             aria-hidden ที่วงกลม เพราะชื่อคอลัมน์เขียนเต็มอยู่ข้าง ๆ แล้ว
