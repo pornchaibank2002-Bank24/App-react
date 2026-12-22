@@ -20,6 +20,15 @@ export function useDismissible<T extends HTMLElement>(open: boolean, onClose: ()
   // แม้ฟังก์ชันที่ส่งเข้ามาจะถูกสร้างใหม่ทุกครั้งที่คอมโพเนนต์เรนเดอร์
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+/*  
+ส่วนนี้เป็นการสร้าง Custom Hook ที่ชื่อว่า useDismissible เพื่อจัดการการปิดเมนูและนำ Logic 
+กลับมาใช้ซ้ำได้ในหลาย Component โดยใช้ Generic Type เพื่อให้รองรับ HTML Element ได้หลายประเภท
+ฟังก์ชันนี้รับ Parameter สองตัว ได้แก่ open ซึ่งเป็นสถานะการเปิดและปิดเมนู และ onClose ซึ่งเป็น Callback Function สำหรับสั่งปิดเมนู
+ภายในมีการใช้ useRef สองตัว ตัวแรกคือ rootRef สำหรับอ้างอิง Element
+ ที่ครอบทั้งปุ่มและแผงเมนู เพื่อใช้ตรวจสอบว่าผู้ใช้งานคลิกด้านในหรือด้านนอก 
+ ส่วนตัวที่สองคือ onCloseRef สำหรับเก็บฟังก์ชันปิดเมนู และอัปเดตให้เป็นฟังก์ชันตัวล่าสุด เพื่อป้องกันการเรียกใช้ Callback ที่อ้างอิงข้อมูลเก่าครับ
+*/
+
 
   useEffect(() => {
     // แผงปิดอยู่ไม่ต้องดักการคลิกทั้งหน้า จะได้ไม่ทำงานโดยไม่จำเป็น

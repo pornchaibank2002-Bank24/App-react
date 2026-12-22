@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises'
+import http from 'node:http'
 import os from 'node:os'
 import express from 'express'
+import { getPost, queryPosts } from './src/data/moviePosts.js'
 
 // เซิร์ฟเวอร์ของเว็บนี้
 // คำสั่ง npm run dev และ npm run preview เริ่มที่ไฟล์นี้
@@ -32,6 +34,41 @@ const templateHtml = isProduction
 
 // แอป Express รับคำขอ HTTP แล้วส่งเป็นฟังก์ชันถัดไปตามลำดับที่ app.use
 const app = express()
+
+// ค่าจาก query อาจมาเป็นอาร์เรย์เมื่อชื่อซ้ำ ใช้ค่าแรกเท่านั้น
+function firstQuery(value) {
+  if (Array.isArray(value)) return value[0]
+  return value
+}
+
+// API บทความของเว็บนี้ ต้องอยู่ก่อนตัวเรนเดอร์หน้า
+// ถ้าไปอยู่หลัง *all คำขอ /api/posts จะถูกส่งเป็นหน้า HTML แทน JSON
+//
+// GET /api/posts?page=1&limit=6&category=ข่าวหนัง&keyword=โนแลน
+// คืน totalPosts, totalPages, currentPage, limit, posts, nextPage
+app.get('/api/posts', (req, res) => {
+  const page = Number(firstQuery(req.query.page))
+  const limit = Number(firstQuery(req.query.limit))
+  res.json(
+    queryPosts({
+      page: Number.isFinite(page) ? page : 1,
+      limit: Number.isFinite(limit) ? limit : 6,
+      category: firstQuery(req.query.category) || '',
+      keyword: firstQuery(req.query.keyword) || '',
+    }),
+  )
+})
+
+// GET /api/posts/1 คืนบทความเรื่องเดียว
+// ไม่เจอรหัสนั้นตอบ 404 พร้อมข้อความ ไม่ใช่หน้า HTML
+app.get('/api/posts/:id', (req, res) => {
+  const post = getPost(req.params.id)
+  if (!post) {
+    res.status(404).json({ message: 'ไม่พบบทความ' })
+    return
+  }
+  res.json(post)
+})
 
 // ตอนพัฒนาเท่านั้น ตัวนี้คือ Vite ที่แปลง React และ CSS ให้ระหว่างมีคนเปิดหน้า
 /** @type {import('vite').ViteDevServer | undefined} */
@@ -120,11 +157,34 @@ function phoneAddresses() {
     .map((net) => net.address)
 }
 
-// 0.0.0.0 คือฟังทุกช่องทางของเครื่อง ไม่จำกัดแค่ localhost
-// มือถือเครื่องอื่นจึงเข้าผ่าน IP ที่พิมพ์ด้านล่างได้
-app.listen(port, '0.0.0.0', () => {
+// ฟังสองที่อยู่ของพอร์ตเดียวกัน
+// 0.0.0.0 คือทุกช่องทาง IPv4 รวม 127.0.0.1 และ IP ที่มือถือในวงเดียวกันใช้
+// ::1 คือ localhost แบบ IPv6 ซึ่ง Windows เปิดชื่อ localhost ไปทางนี้ก่อน
+// ถ้าฟังแค่ IPv4 ชื่อ localhost จะตกไปหาโปรแกรมอื่นที่จอง ::1 พอร์ตเดียวกัน
+let announced = false
+function announce() {
+  if (announced) return
+  announced = true
   console.log(`Server started at http://localhost:${port}`)
   for (const address of phoneAddresses()) {
     console.log(`On a phone, open http://${address}:${port}`)
   }
-})
+}
+
+const ipv4 = http.createServer(app)
+const ipv6 = http.createServer(app)
+
+function stopBecausePortIsTaken(err) {
+  if (err.code !== 'EADDRINUSE') throw err
+  console.error(
+    `เปิด http://localhost:${port} ไม่ได้ เพราะมีโปรแกรมอื่นจองพอร์ตนี้อยู่\nปิดเซิร์ฟเวอร์นั้นก่อน แล้วรัน npm run dev อีกครั้ง`,
+  )
+  ipv4.close()
+  ipv6.close()
+  process.exit(1)
+}
+
+ipv4.on('error', stopBecausePortIsTaken)
+ipv6.on('error', stopBecausePortIsTaken)
+ipv4.listen(port, '0.0.0.0', announce)
+ipv6.listen({ port, host: '::1', ipv6Only: true })

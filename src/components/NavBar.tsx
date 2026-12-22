@@ -11,15 +11,19 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu'
 
-// แถบเมนูตรึงบนสุดทุกหน้า: เลือกเดือนหรือปีทางซ้าย กลับหน้าแรกทางขวา
+// แถบเมนูตรึงบนสุดทุกหน้า: เลือกเดือนหรือปีทางซ้าย กลับหน้าแรกและบัญชีทางขวา
 // current บอกว่าเปิดหน้าไหนอยู่ เพื่อระบายสีปุ่ม "หน้าแรก"
 // activeMonth กับ activeYear ส่งต่อไปให้เมนูระบายสีเดือนหรือปีที่เปิดอยู่
+//
+// ตามโจทย์ข้อ 1 ผู้ใช้ต้องเข้า Sign up และ Log in จากแถบเมนูได้
+// หน้าหลักใช้ปุ่มแฮมเบอร์เกอร์ กดแล้วแผง Log in กับ Sign up เลื่อนลงมา
+// หน้าอื่นโชว์ปุ่มสองเม็ดมุมขวาบนโดยตรง
 function NavBar({
   current,
   activeMonth,
   activeYear,
 }: {
-  current: 'home' | 'month' | 'year' | 'login' | 'register' | 'not-found'
+  current: 'home' | 'month' | 'year' | 'login' | 'register' | 'post' | 'not-found'
   activeMonth?: number
   activeYear?: number
 }) {
@@ -44,41 +48,30 @@ function NavBar({
               หน้าแรก
             </a>
           </div>
-          {/* ปุ่มขวาบนทุกขนาดจอ เปิด Dropdown Menu ของ shadcn
-              ข้างในเป็น Log in กับ Sign up
-              จอกว้างมีปุ่มหน้าแรกอยู่ทางซ้ายของปุ่มนี้ */}
-          <MobileNavMenu />
+          {current === 'home' ? <HomeAccountMenu /> : <AccountNav current={current} />}
         </div>
       </div>
     </nav>
   )
 }
 
-// เมนูบัญชีมุมขวาบน โชว์ทุกขนาดจอ ไม่ใช่แค่จอมือถือ
-// เหตุผล: คนเปิดจอกว้างต้องเห็นปุ่ม Log in กับ Sign up ด้วย
-// ปุ่มหน้าแรกอยู่ทางซ้ายของไอคอนนี้ ปุ่ม "เดือนนี้" ถูกเอาออกแล้ว
-//
-// ลำดับที่เกิดขึ้น
-// 1. กดไอคอนสามขีด แผงของ shadcn Dropdown Menu เปิดใต้ปุ่ม
-// 2. ยังไม่เข้าสู่ระบบ: Log in ไป /login, Sign up ไป /register
-//    ใช้ลิงก์ <a> เพราะเว็บนี้เปลี่ยนหน้าด้วยที่อยู่ ไม่ได้ใช้เราเตอร์
-// 3. เข้าแล้ว: แผงเปลี่ยนเป็นชื่อกับปุ่มออกจากระบบ
+// เมนูบัญชีหน้าหลัก มุมขวาบน
+// กดไอคอนสามขีดแล้วแผงเลื่อนลงมา
+// ยังไม่เข้าสู่ระบบ: Log in กับ Sign up ตามรูปที่ส่งมา
+// เข้าแล้ว: ชื่อกับปุ่มออกจากระบบ
 //
 // อ่านบัญชีใน useEffect ไม่ใช่ตอนเรนเดอร์รอบแรก
 // เหตุผล: เซิร์ฟเวอร์ไม่มี localStorage ถ้าวาดชื่อตั้งแต่รอบแรก
 // HTML จากเซิร์ฟเวอร์จะไม่ตรงกับเบราว์เซอร์ แล้ว React เตือน hydration ไม่ตรง
-// รอบแรกจึงเป็นปุ่ม Log in กับ Sign up เสมอ พออ่านชื่อได้ค่อยเปลี่ยน
-function MobileNavMenu() {
-  // null = ยังไม่รู้ชื่อ หรือยังไม่เข้าสู่ระบบ
+function HomeAccountMenu() {
   const [account, setAccount] = useState<Account | null>(null)
-  // รอบนี้รันเฉพาะในเบราว์เซอร์ หลังวาดปุ่มสองเม็ดไปแล้ว
+
   useEffect(() => {
     setAccount(readAccount())
   }, [])
 
   return (
     <DropdownMenu>
-      {/* ปุ่มสามขีด มุมขวาของแถบบน กดแล้วแผงเปิดใต้ปุ่ม */}
       <DropdownMenuTrigger
         aria-label="เมนูบัญชี"
         className="inline-flex size-11 items-center justify-center rounded-full text-stone transition-colors hover:bg-sand"
@@ -89,8 +82,6 @@ function MobileNavMenu() {
         {account ? (
           <>
             <p className="px-2 text-center text-sm text-copy">สวัสดี {account.name}</p>
-            {/* clearAccount ลบชื่อในเครื่อง setAccount(null) สลับแผงกลับเป็นสองปุ่มทันที
-                ไม่ต้องโหลดหน้าใหม่ เพราะ state อยู่ที่เมนูนี้ */}
             <DropdownMenuItem
               className="min-h-12 justify-center rounded-full bg-stone px-6 text-sm text-white data-highlighted:bg-ink data-highlighted:text-white"
               onClick={() => {
@@ -103,15 +94,12 @@ function MobileNavMenu() {
           </>
         ) : (
           <>
-            {/* Log in: ขอบเข้ม พื้นขาวนิ่งไว้แม้ตอนโฟกัส
-                เหตุผล: เปิดเมนูแล้วแถวแรกถูกโฟกัส ถ้าเปลี่ยนสีตอนโฟกัสจะไม่เหมือนปุ่มในภาพ */}
             <DropdownMenuLinkItem
               href="/login"
               className="min-h-12 justify-center rounded-full border border-stone bg-white px-6 text-sm text-stone data-highlighted:bg-white data-highlighted:text-stone"
             >
               Log in
             </DropdownMenuLinkItem>
-            {/* Sign up: พื้นเข้มตัวอักษรขาว คนละแบบกับ Log in เพื่อให้ปุ่มหลักเด่นกว่า */}
             <DropdownMenuLinkItem
               href="/register"
               className="min-h-12 justify-center rounded-full bg-stone px-6 text-sm text-white data-highlighted:bg-stone data-highlighted:text-white"
@@ -122,6 +110,58 @@ function MobileNavMenu() {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+// ปุ่มบัญชีหน้าอื่น มุมขวาบน
+// ยังไม่เข้าสู่ระบบ: Log in ขอบเข้ม, Sign up พื้นเข้ม
+// เข้าแล้ว: โชว์ชื่อกับปุ่มออกจากระบบ
+function AccountNav({ current }: { current: string }) {
+  const [account, setAccount] = useState<Account | null>(null)
+
+  useEffect(() => {
+    setAccount(readAccount())
+  }, [])
+
+  if (account) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <p className="hidden max-w-36 truncate text-xs text-copy sm:block">สวัสดี {account.name}</p>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center rounded-full bg-stone px-3 text-xs text-white transition-colors hover:bg-ink sm:px-4"
+          onClick={() => {
+            clearAccount()
+            setAccount(null)
+          }}
+        >
+          ออกจากระบบ
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <a
+        href="/login"
+        aria-current={current === 'login' ? 'page' : undefined}
+        className={`inline-flex min-h-11 items-center rounded-full border px-3 text-xs transition-colors sm:px-4 ${
+          current === 'login' ? 'border-stone bg-stone text-white' : 'border-stone bg-white text-stone hover:bg-sand'
+        }`}
+      >
+        Log in
+      </a>
+      <a
+        href="/register"
+        aria-current={current === 'register' ? 'page' : undefined}
+        className={`inline-flex min-h-11 items-center rounded-full px-3 text-xs text-white transition-colors sm:px-4 ${
+          current === 'register' ? 'bg-ink' : 'bg-stone hover:bg-ink'
+        }`}
+      >
+        Sign up
+      </a>
+    </div>
   )
 }
 
