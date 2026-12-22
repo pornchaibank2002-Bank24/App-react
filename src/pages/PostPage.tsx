@@ -102,7 +102,7 @@ function PostPage({
           <img
             src={post.image}
             alt={`โปสเตอร์เรื่อง ${post.title}`}
-            className="mx-auto max-h-[28rem] w-auto max-w-full object-contain"
+            className="mx-auto max-h-112 w-auto max-w-full object-contain"
           />
         </div>
 

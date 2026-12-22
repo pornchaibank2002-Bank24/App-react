@@ -117,7 +117,7 @@ function RegisterPage() {
   if (success) {
     return (
       <section className="bg-paper px-4 py-12 sm:px-8 sm:py-16">
-        <div className="mx-auto flex min-h-[28rem] max-w-md flex-col items-center justify-center rounded-3xl bg-sand px-6 py-12 text-center sm:px-10">
+        <div className="mx-auto flex min-h-112 max-w-md flex-col items-center justify-center rounded-3xl bg-sand px-6 py-12 text-center sm:px-10">
           <span className="inline-flex size-14 items-center justify-center rounded-full bg-moss text-white">
             <CircleCheck aria-hidden="true" className="size-8" strokeWidth={2} />
           </span>

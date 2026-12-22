@@ -14,7 +14,7 @@ import { CircleAlert } from 'lucide-react'
 // ถ้าต้องการให้ลิงก์หนึ่งเปิดได้ ให้เพิ่มรูปแบบใน matchRoute ไม่ใช่แก้ไฟล์นี้
 function NotFoundPage() {
   return (
-    <section className="mx-auto flex min-h-[28rem] max-w-5xl flex-col items-center justify-center px-4 py-16 text-center sm:px-8">
+    <section className="mx-auto flex min-h-112 max-w-5xl flex-col items-center justify-center px-4 py-16 text-center sm:px-8">
       {/* ไอคอนวงกลมเครื่องหมายตกใจ บอกว่าที่อยู่นี้ไม่มีหน้าให้เปิด */}
       <CircleAlert aria-hidden="true" className="size-14 text-stone" strokeWidth={1.5} />
       <p className="mt-5 text-xs tracking-[0.16em] text-mist">404</p>

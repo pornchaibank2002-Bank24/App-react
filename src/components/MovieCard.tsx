@@ -13,7 +13,7 @@ function MovieCard({ movie }: { movie: CardMovie }) {
           alt={`โปสเตอร์เรื่อง ${movie.title}`}
           loading="lazy"
           decoding="async"
-          className="aspect-[2/3] w-full object-cover motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
+          className="aspect-2/3 w-full object-cover motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
         />
       </div>
       {/* มีอันดับโชว์อันดับ ไม่มีอันดับโชว์แนวแรกแทน */}

@@ -21,7 +21,7 @@ function LoginAlert({
 
   return (
     // พื้นหลังทึบคลุมทั้งจอ กดพื้นหลังแล้วปิดกล่องได้
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 px-4" onClick={onClose}>
+    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/45 px-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

@@ -57,7 +57,7 @@ function HomePage({ initialList }: { initialList?: PostList }) {
               src={lead.poster}
               alt={`โปสเตอร์เรื่อง ${lead.title}`}
               fetchPriority="high"
-              className="aspect-[2/3] w-full object-cover motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
+              className="aspect-2/3 w-full object-cover motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
             />
           </a>
 
