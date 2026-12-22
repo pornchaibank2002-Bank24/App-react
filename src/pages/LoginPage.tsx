@@ -4,31 +4,45 @@ import { toast } from '../components/ui/toast'
 import { isValidEmail, loginUser } from '../lib/account'
 import { safeReturnPath } from '../lib/engagement'
 
+// ข้อความผิดของแต่ละช่อง
+// ไม่ใส่คีย์แปลว่าช่องนั้นยังไม่โชว์ข้อความ
 type FieldErrors = {
   email?: string
   password?: string
 }
 
 // หน้าเข้าสู่ระบบ เปิดเมื่อ url เป็น "/login"
-// ปุ่ม Log in บนแถบเมนูชี้มาที่นี่
+// ทางเข้ามีสองจุด
+// - ปุ่ม Log in บนแถบเมนู
+// - ลิงก์ใน LoginAlert ของหน้าอ่านบทความ ซึ่งพก ?next=/post/1 มาด้วย
 //
 // ลำดับตามโจทย์ข้อ 4
 // 1. กรอกอีเมลกับรหัสผ่าน
-// 2. รูปแบบไม่ถูก โชว์ข้อความใต้ช่องนั้น
-// 3. ไม่พบบัญชี หรือรหัสผ่านผิด โชว์ toast และข้อความในฟอร์ม
-// 4. สำเร็จแล้วไปหน้าถัดไป ถ้ามาจากหน้าอ่านจะกลับไปบทความนั้น
+// 2. รูปแบบไม่ถูก โชว์ข้อความใต้ช่องนั้น ยังไม่ไปถามรายชื่อสมาชิก
+// 3. ไม่พบบัญชี หรือรหัสผ่านผิด โชว์ข้อความในฟอร์มและ toast
+// 4. สำเร็จแล้วไปหน้าถัดไป ถ้ามี next ที่ปลอดภัยจะกลับไปหน้านั้น
 function LoginPage() {
+  // ค่าในช่อง เริ่มว่าง แล้วเปลี่ยนเมื่อพิมพ์
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // ข้อความใต้ช่อง ส่งต่อไปให้ AuthField
   const [errors, setErrors] = useState<FieldErrors>({})
+  // ข้อความรวมใต้ปุ่ม ใช้คู่กับ toast เมื่อบัญชีหรือรหัสไม่ผ่าน
   const [formError, setFormError] = useState('')
+  // สตริง ?next=... ที่จะต่อท้ายลิงก์ไปหน้าสมัคร
+  // เริ่มว่างเพราะรอบแรกต้องตรงกับ HTML จากเซิร์ฟเวอร์ที่ยังไม่มี query
   const [nextQuery, setNextQuery] = useState('')
 
+  // อ่าน next หลังเปิดหน้าในเบราว์เซอร์
+  // เช่น มาจากหน้าอ่านจะได้ ?next=%2Fpost%2F1
+  // ลิงก์ Sign up ด้านล่างใช้ค่านี้ เพื่อไม่ให้หลุดจากบทความเดิม
   useEffect(() => {
     const next = new URLSearchParams(window.location.search).get('next')
     if (next) setNextQuery(`?next=${encodeURIComponent(next)}`)
   }, [])
 
+  // ลบข้อความผิดของช่องที่เพิ่งพิมพ์ และลบข้อความรวมใต้ปุ่ม
+  // เรียกจาก onChange เพื่อไม่ให้ข้อความแดงค้างหลังจากผู้ใช้เริ่มแก้
   function clearError(field: keyof FieldErrors) {
     setErrors((current) => {
       if (!current[field]) return current
@@ -39,6 +53,16 @@ function LoginPage() {
     setFormError('')
   }
 
+  // กด Log in
+  // event.preventDefault กันไม่ให้เบราว์เซอร์ส่งฟอร์มแล้วโหลดหน้าเอง
+  //
+  // ลำดับ
+  // 1. ตรวจรูปแบบในหน้าก่อน ผิดแล้วจบที่ข้อความใต้ช่อง
+  // 2. รูปแบบผ่าน ส่งอีเมลกับรหัสไป loginUser ใน account.ts
+  // 3. loginUser ไม่ผ่าน โชว์ข้อความใต้ช่องที่เกี่ยวข้อง และ toast มุมล่าง
+  // 4. ผ่านแล้ว safeReturnPath กัน next ที่ชี้ไปนอกเว็บ แล้วเปิดหน้านั้นทั้งหน้า
+  //    ใช้ location.assign ไม่ใช่แค่เปลี่ยน state
+  //    เพราะเมนูอยู่คนละหน้า โหลดใหม่แล้ว useEffect ของเมนูจะอ่านชื่อที่เพิ่งจำ
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: FieldErrors = {}
@@ -56,15 +80,13 @@ function LoginPage() {
 
     const result = loginUser(trimmedEmail, password)
     if (!result.ok) {
-      const message =
-        result.reason === 'wrong-password'
-          ? 'รหัสผ่านไม่ถูกต้อง'
-          : 'ไม่พบบัญชีนี้ในระบบ'
+      const message = result.reason === 'wrong-password' ? 'รหัสผ่านไม่ถูกต้อง' : 'ไม่พบบัญชีนี้ในระบบ'
       setErrors({
         email: result.reason === 'not-found' ? 'ไม่พบบัญชีนี้ในระบบ' : undefined,
         password: result.reason === 'wrong-password' ? 'รหัสผ่านไม่ถูกต้อง' : undefined,
       })
       setFormError(message)
+      // toast อยู่คนละชั้นกับฟอร์ม Toaster ใน App.tsx เป็นคนวาดกล่องนี้
       toast.add({
         type: 'error',
         title: 'เข้าสู่ระบบไม่สำเร็จ',
@@ -86,6 +108,7 @@ function LoginPage() {
         <p className="text-center text-xs tracking-[0.16em] text-mist">ACCOUNT</p>
         <h1 className="mt-2 text-center font-serif text-3xl font-semibold text-ink">Log in</h1>
         <p className="mt-3 text-center text-sm leading-6 text-ash">เข้าสู่ระบบด้วยอีเมลที่สมัครไว้ในเครื่องนี้</p>
+        {/* noValidate ปิดกล่องตรวจของเบราว์เซอร์ เพื่อให้ข้อความผิดเป็นของ AuthField */}
         <form className="mt-8 grid gap-4" onSubmit={onSubmit} noValidate>
           <AuthField
             id="login-email"
@@ -129,9 +152,8 @@ function LoginPage() {
             Sign up
           </a>
         </p>
-        <p className="mt-4 text-center text-xs leading-5 text-mist">
-          บัญชีตัวอย่าง: editor@filmhouse.local / cinema6
-        </p>
+        {/* บัญชีตัวอย่างถูกใส่โดย readUsers ใน account.ts ตอนเปิดครั้งแรก */}
+        <p className="mt-4 text-center text-xs leading-5 text-mist">บัญชีตัวอย่าง: editor@filmhouse.local / cinema6</p>
       </div>
     </section>
   )

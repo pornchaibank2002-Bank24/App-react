@@ -61,6 +61,9 @@ function PostEngagement({
   const [draft, setDraft] = useState('')
   const [alertOpen, setAlertOpen] = useState(false)
 
+  // รันหลังเปิดหน้าในเบราว์เซอร์ และเมื่อเปลี่ยนบทความ
+  // readLiked กับ readComments อ่าน localStorage จึงเรียกตรงนี้ ไม่ใช่ตอนเรนเดอร์รอบแรก
+  // จำนวนไลก์ที่โชว์ = ตัวเลขในบทความ + 1 ถ้าเครื่องนี้เคยกดไลก์เรื่องนี้
   useEffect(() => {
     const alreadyLiked = readLiked(postId)
     setLiked(alreadyLiked)
@@ -69,13 +72,19 @@ function PostEngagement({
     setPageUrl(window.location.href)
   }, [postId, baseLikes])
 
-  // ยังไม่เข้าสู่ระบบ ให้เปิดกล่องแจ้ง แล้วบอกว่ายังทำต่อไม่ได้
+  // ประตูก่อนไลก์หรือส่งความคิดเห็น
+  // readAccount อ่าน film-account จาก account.ts
+  // มีชื่อแล้วคืน true ให้ฟังก์ชันที่เรียกทำงานต่อ
+  // ยังไม่มี เปิด LoginAlert แล้วคืน false เพื่อหยุดงานนั้น
   function requireLogin() {
     if (readAccount()) return true
     setAlertOpen(true)
     return false
   }
 
+  // กดหัวใจ
+  // ยังไม่เข้าสู่ระบบจะเปิดกล่องแจ้งแล้วไม่บันทึก
+  // เข้าแล้ว toggleLiked สลับค่าใน localStorage แล้วอัปเดตตัวเลขบนปุ่ม
   function handleLike() {
     if (!requireLogin()) return
     const nextLiked = toggleLiked(postId)
@@ -135,6 +144,11 @@ function PostEngagement({
     })
   }
 
+  // กดส่งความคิดเห็น
+  // 1. กันฟอร์มโหลดหน้าเอง
+  // 2. ยังไม่เข้าสู่ระบบ เปิด LoginAlert แล้วหยุด
+  // 3. ข้อความว่าง ไม่บันทึก
+  // 4. addComment เขียนคอมเมนต์ในเครื่องด้วยชื่อจากเซสชัน แล้วคืนรายการใหม่มาวาด
   function handleComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!requireLogin()) return

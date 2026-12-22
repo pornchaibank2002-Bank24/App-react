@@ -12,12 +12,13 @@ import {
 } from './ui/dropdown-menu'
 
 // แถบเมนูตรึงบนสุดทุกหน้า: เลือกเดือนหรือปีทางซ้าย กลับหน้าแรกและบัญชีทางขวา
-// current บอกว่าเปิดหน้าไหนอยู่ เพื่อระบายสีปุ่ม "หน้าแรก"
+// current มาจาก App.tsx เป็นชื่อหน้าที่ route.ts จับได้
 // activeMonth กับ activeYear ส่งต่อไปให้เมนูระบายสีเดือนหรือปีที่เปิดอยู่
 //
 // ตามโจทย์ข้อ 1 ผู้ใช้ต้องเข้า Sign up และ Log in จากแถบเมนูได้
-// หน้าหลักใช้ปุ่มแฮมเบอร์เกอร์ กดแล้วแผง Log in กับ Sign up เลื่อนลงมา
-// หน้าอื่นโชว์ปุ่มสองเม็ดมุมขวาบนโดยตรง
+// หน้าหลักใช้ปุ่มแฮมเบอร์เกอร์ เพราะหน้ารายการหนังแน่น
+// กดแล้วแผง Log in กับ Sign up เลื่อนลงมา
+// หน้าอื่นโชว์ปุ่มสองเม็ดมุมขวาบนโดยตรง เพราะไม่มีรายการหนังแย่งที่
 function NavBar({
   current,
   activeMonth,
@@ -48,6 +49,7 @@ function NavBar({
               หน้าแรก
             </a>
           </div>
+          {/* แยกสองคอมโพเนนต์เพราะปุ่มคนละแบบ แต่ทั้งคู่เรียก readAccount ก้อนเดียวกัน */}
           {current === 'home' ? <HomeAccountMenu /> : <AccountNav current={current} />}
         </div>
       </div>
@@ -56,14 +58,19 @@ function NavBar({
 }
 
 // เมนูบัญชีหน้าหลัก มุมขวาบน
-// กดไอคอนสามขีดแล้วแผงเลื่อนลงมา
-// ยังไม่เข้าสู่ระบบ: Log in กับ Sign up ตามรูปที่ส่งมา
-// เข้าแล้ว: ชื่อกับปุ่มออกจากระบบ
+// กดไอคอนสามขีดแล้ว DropdownMenu ของ shadcn เปิดแผงใต้ปุ่ม
+// ยังไม่เข้าสู่ระบบ: ลิงก์ Log in ไป /login และ Sign up ไป /register
+// เข้าแล้ว: แผงเปลี่ยนเป็นชื่อกับปุ่มออกจากระบบ
+//
+// ใช้ลิงก์ <a> ไม่ใช่เราเตอร์ เพราะเว็บนี้เปลี่ยนหน้าด้วยที่อยู่
+// App.tsx อ่าน pathname แล้วเลือกหน้า
 //
 // อ่านบัญชีใน useEffect ไม่ใช่ตอนเรนเดอร์รอบแรก
 // เหตุผล: เซิร์ฟเวอร์ไม่มี localStorage ถ้าวาดชื่อตั้งแต่รอบแรก
 // HTML จากเซิร์ฟเวอร์จะไม่ตรงกับเบราว์เซอร์ แล้ว React เตือน hydration ไม่ตรง
+// รอบแรกจึงเป็นไอคอนเปล่า พออ่านชื่อได้ค่อยเปลี่ยนเนื้อในแผง
 function HomeAccountMenu() {
+  // null = ยังไม่รู้ชื่อ หรือยังไม่เข้าสู่ระบบ
   const [account, setAccount] = useState<Account | null>(null)
 
   useEffect(() => {
@@ -82,6 +89,8 @@ function HomeAccountMenu() {
         {account ? (
           <>
             <p className="px-2 text-center text-sm text-copy">สวัสดี {account.name}</p>
+            {/* clearAccount ลบ film-account setAccount(null) สลับแผงกลับเป็นสองลิงก์ทันที
+                ไม่โหลดหน้าใหม่ เพราะ state อยู่ที่เมนูนี้ */}
             <DropdownMenuItem
               className="min-h-12 justify-center rounded-full bg-stone px-6 text-sm text-white data-highlighted:bg-ink data-highlighted:text-white"
               onClick={() => {
@@ -94,6 +103,8 @@ function HomeAccountMenu() {
           </>
         ) : (
           <>
+            {/* Log in: ขอบเข้ม พื้นขาวนิ่งไว้แม้ตอนโฟกัส
+                เปิดเมนูแล้วแถวแรกถูกโฟกัส ถ้าเปลี่ยนสีตอนโฟกัสจะไม่เหมือนปุ่มในภาพ */}
             <DropdownMenuLinkItem
               href="/login"
               className="min-h-12 justify-center rounded-full border border-stone bg-white px-6 text-sm text-stone data-highlighted:bg-white data-highlighted:text-stone"
@@ -113,9 +124,14 @@ function HomeAccountMenu() {
   )
 }
 
-// ปุ่มบัญชีหน้าอื่น มุมขวาบน
+// ปุ่มบัญชีของหน้าอื่นที่ไม่ใช่หน้าหลัก
 // ยังไม่เข้าสู่ระบบ: Log in ขอบเข้ม, Sign up พื้นเข้ม
 // เข้าแล้ว: โชว์ชื่อกับปุ่มออกจากระบบ
+//
+// current ใช้ระบายสีปุ่มของหน้าที่เปิดอยู่
+// อยู่หน้า /login ปุ่ม Log in จะเข้ม อยู่หน้า /register ปุ่ม Sign up จะเข้ม
+//
+// อ่านบัญชีใน useEffect ด้วยเหตุผลเดียวกับ HomeAccountMenu
 function AccountNav({ current }: { current: string }) {
   const [account, setAccount] = useState<Account | null>(null)
 
@@ -126,6 +142,7 @@ function AccountNav({ current }: { current: string }) {
   if (account) {
     return (
       <div className="flex items-center gap-1.5">
+        {/* จอแคบซ่อนชื่อ เหลือปุ่มออกจากระบบ เพื่อไม่ให้แถบบนล้น */}
         <p className="hidden max-w-36 truncate text-xs text-copy sm:block">สวัสดี {account.name}</p>
         <button
           type="button"

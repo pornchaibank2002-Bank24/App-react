@@ -4,6 +4,8 @@ import AuthField from '../components/AuthField'
 import { isValidEmail, registerUser } from '../lib/account'
 import { safeReturnPath } from '../lib/engagement'
 
+// ข้อความผิดของแต่ละช่องในฟอร์มสมัคร
+// คีย์ตรงกับชื่อ state ของช่อง เพื่อให้ clearError ลบได้ทีละช่อง
 type FieldErrors = {
   name?: string
   username?: string
@@ -19,7 +21,7 @@ type FieldErrors = {
 // 1. กรอกชื่อ ชื่อผู้ใช้ อีเมล รหัสผ่าน และยืนยันรหัสผ่าน
 // 2. ข้อมูลไม่ครบหรือรูปแบบผิด โชว์ข้อความใต้ช่องนั้น แล้วยังอยู่หน้านี้
 // 3. อีเมลหรือชื่อผู้ใช้ซ้ำกับบัญชีในเครื่อง โชว์คำเตือนใต้ช่องนั้น
-// 4. สมัครสำเร็จ โชว์หน้า Registration success
+// 4. สมัครสำเร็จ เปลี่ยนทั้งหน้าเป็น Registration success
 // 5. กด Continue แล้วไปหน้าถัดไป ถ้ามาจากหน้าอ่านจะกลับไปบทความนั้น
 function RegisterPage() {
   const [name, setName] = useState('')
@@ -28,14 +30,20 @@ function RegisterPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
+  // true แล้วไม่วาดฟอร์ม วาดหน้าสำเร็จแทน
+  // ไม่ได้เก็บในที่อยู่ เพราะรีเฟรชแล้วควรกลับมาเป็นฟอร์มว่าง
   const [success, setSuccess] = useState(false)
   const [nextQuery, setNextQuery] = useState('')
 
+  // อ่าน next หลังเปิดหน้า เหตุผลเดียวกับ LoginPage
+  // ลิงก์ Log in ด้านล่างฟอร์มต้องพกค่านี้ไปด้วย
   useEffect(() => {
     const next = new URLSearchParams(window.location.search).get('next')
     if (next) setNextQuery(`?next=${encodeURIComponent(next)}`)
   }, [])
 
+  // ลบข้อความผิดของช่องที่ผู้ใช้กำลังแก้
+  // ไม่ลบช่องอื่น เพราะอาจยังผิดอยู่
   function clearError(field: keyof FieldErrors) {
     setErrors((current) => {
       if (!current[field]) return current
@@ -45,6 +53,9 @@ function RegisterPage() {
     })
   }
 
+  // ตรวจในหน้าก่อนเรียก registerUser
+  // แยกฟังก์ชันเพราะมีห้าช่อง และข้อความของแต่ละช่องไม่เหมือนกัน
+  // คืนออบเจกต์ว่างเมื่อผ่านทั้งหมด
   function validate() {
     const nextErrors: FieldErrors = {}
     const trimmedName = name.trim()
@@ -64,6 +75,13 @@ function RegisterPage() {
     return nextErrors
   }
 
+  // กด Sign up
+  // 1. กันเบราว์เซอร์โหลดหน้าเอง
+  // 2. validate ไม่ผ่าน วางข้อความใต้ช่องแล้วหยุด
+  // 3. รูปแบบผ่าน ส่งค่าไป registerUser
+  //    ฟังก์ชันนั้นตรวจซ้ำกับรายชื่อในเครื่อง แล้วเขียนสมาชิกกับเซสชัน
+  // 4. ซ้ำ ได้ field กับ message กลับมา โชว์ใต้ช่องนั้น
+  // 5. สำเร็จ เปิดหน้า Registration success ยังไม่เปลี่ยนที่อยู่
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors = validate()
@@ -88,6 +106,9 @@ function RegisterPage() {
     setSuccess(true)
   }
 
+  // กด Continue หลังสมัครสำเร็จ
+  // safeReturnPath รับค่า next จากที่อยู่ ถ้าไม่มีหรือไม่ปลอดภัยจะได้ "/"
+  // โหลดทั้งหน้าเพื่อให้เมนูอ่านชื่อที่ registerUser เพิ่งจำไว้
   function onContinue() {
     const next = safeReturnPath(new URLSearchParams(window.location.search).get('next'))
     window.location.assign(next)
