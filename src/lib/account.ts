@@ -16,9 +16,8 @@
 // - LoginPage เรียก isValidEmail ก่อนส่ง แล้วเรียก loginUser เมื่อรูปแบบผ่าน
 // - NavBar เรียก readAccount ตอนเปิดหน้า และ clearAccount ตอนออกจากระบบ
 // - PostEngagement เรียก readAccount เพื่อรู้ว่าไลก์หรือคอมเมนต์ได้หรือยัง
-// - ProfilePage เรียก updateProfile เมื่อกดบันทึก
+// - ProfilePage เรียก updateProfile เมื่อกดบันทึก รวมช่อง Bio ตามหน้า Admin
 // - ResetPasswordPage เรียก changePassword หลังยืนยันในกล่อง
-// - AdminPage เรียก readUsers เพื่อโชว์รายชื่อสมาชิก
 
 const USERS_KEY = 'film-users'
 const SESSION_KEY = 'film-account'
@@ -33,6 +32,7 @@ export type Account = {
   username: string
   email: string
   avatar: string | null
+  bio: string
   role: UserRole
 }
 
@@ -43,6 +43,7 @@ export type StoredUser = {
   email: string
   password: string
   avatar: string | null
+  bio: string
   role: UserRole
 }
 
@@ -59,6 +60,7 @@ export type ProfileInput = {
   username: string
   email: string
   avatar: string | null
+  bio: string
 }
 
 // ผลสมัครมีสองแบบ
@@ -93,6 +95,7 @@ const seedUsers: StoredUser[] = [
     email: 'editor@filmhouse.local',
     password: 'cinema6',
     avatar: null,
+    bio: 'กองบรรณาธิการเว็บหนังต่างประเทศปี 2026',
     role: 'admin',
   },
   {
@@ -101,6 +104,7 @@ const seedUsers: StoredUser[] = [
     email: 'member@filmhouse.local',
     password: 'cinema6',
     avatar: null,
+    bio: '',
     role: 'member',
   },
 ]
@@ -137,6 +141,7 @@ function normalizeUser(value: unknown): StoredUser | null {
     email,
     password: user.password,
     avatar: typeof user.avatar === 'string' && user.avatar ? user.avatar : null,
+    bio: typeof user.bio === 'string' ? user.bio : '',
     role,
   }
 }
@@ -147,6 +152,7 @@ function toAccount(user: StoredUser): Account {
     username: user.username,
     email: user.email,
     avatar: user.avatar,
+    bio: user.bio,
     role: user.role,
   }
 }
@@ -218,6 +224,7 @@ export function registerUser(input: RegisterInput): RegisterResult {
     email: input.email.trim(),
     password: input.password,
     avatar: null,
+    bio: '',
     role: 'member',
   }
   writeUsers([...users, user])
@@ -264,6 +271,7 @@ export function saveAccount(account: Account) {
       username: account.username,
       email: account.email,
       avatar: account.avatar,
+      bio: account.bio,
       role: account.role,
     }),
   )
@@ -304,6 +312,7 @@ export function updateProfile(input: ProfileInput): ProfileResult {
       username: input.username.trim(),
       email: input.email.trim(),
       avatar: input.avatar,
+      bio: input.bio.trim(),
     }
   })
   writeUsers(nextUsers)

@@ -2,6 +2,10 @@ import Footer from './components/Footer'
 import NavBar from './components/NavBar'
 import { Toaster } from './components/ui/toast'
 import type { Boot } from './lib/boot'
+import AdminArticleFormPage from './pages/AdminArticleFormPage'
+import AdminCategoriesPage from './pages/AdminCategoriesPage'
+import AdminCategoryFormPage from './pages/AdminCategoryFormPage'
+import AdminNotificationsPage from './pages/AdminNotificationsPage'
 import AdminPage from './pages/AdminPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
@@ -67,7 +71,21 @@ function App({ url = '/', boot = { kind: 'none' } }: { url?: string; boot?: Boot
           {route.name === 'register' ? <RegisterPage /> : null}
           {route.name === 'profile' ? <ProfilePage /> : null}
           {route.name === 'reset-password' ? <ResetPasswordPage /> : null}
-          {route.name === 'admin' ? <AdminPage /> : null}
+          {route.name === 'admin' && route.section === 'articles' ? <AdminPage /> : null}
+          {route.name === 'admin' && route.section === 'article-new' ? <AdminArticleFormPage /> : null}
+          {route.name === 'admin' && route.section === 'article-edit' ? (
+            <AdminArticleFormPage articleId={route.id} />
+          ) : null}
+          {route.name === 'admin' && route.section === 'categories' ? <AdminCategoriesPage /> : null}
+          {route.name === 'admin' && route.section === 'category-new' ? <AdminCategoryFormPage /> : null}
+          {route.name === 'admin' && route.section === 'category-edit' ? (
+            <AdminCategoryFormPage categoryId={route.id} />
+          ) : null}
+          {route.name === 'admin' && route.section === 'profile' ? <ProfilePage area="admin" /> : null}
+          {route.name === 'admin' && route.section === 'notifications' ? <AdminNotificationsPage /> : null}
+          {route.name === 'admin' && route.section === 'reset-password' ? (
+            <ResetPasswordPage area="admin" />
+          ) : null}
           {/* /post/1 ส่งรหัสบทความ และบทความที่เซิร์ฟเวอร์หาไว้แล้ว */}
           {route.name === 'post' ? (
             <PostPage
