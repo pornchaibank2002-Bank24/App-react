@@ -8,7 +8,7 @@
 // ออกจากระบบลบเฉพาะ film-account
 // รายชื่อใน film-users ยังอยู่ จึงเข้าสู่ระบบด้วยอีเมลเดิมได้อีก
 //
-// รหัสผ่านถูกเก็บในเครื่อง เพราะต้องเทียบตอน Log in
+// รหัสผ่านถูกเก็บในเครื่อง เพราะต้องเทียบตอน Log in และตอนเปลี่ยนรหัสผ่าน
 // ไม่มีเซิร์ฟเวอร์สมาชิก จึงไม่ได้ส่งค่าออกไปไหน
 //
 // ใครเรียกไฟล์นี้
@@ -16,14 +16,24 @@
 // - LoginPage เรียก isValidEmail ก่อนส่ง แล้วเรียก loginUser เมื่อรูปแบบผ่าน
 // - NavBar เรียก readAccount ตอนเปิดหน้า และ clearAccount ตอนออกจากระบบ
 // - PostEngagement เรียก readAccount เพื่อรู้ว่าไลก์หรือคอมเมนต์ได้หรือยัง
+// - ProfilePage เรียก updateProfile เมื่อกดบันทึก
+// - ResetPasswordPage เรียก changePassword หลังยืนยันในกล่อง
+// - AdminPage เรียก readUsers เพื่อโชว์รายชื่อสมาชิก
 
 const USERS_KEY = 'film-users'
 const SESSION_KEY = 'film-account'
+export const ACCOUNT_EVENT = 'film-account-changed'
 
-// คนที่กำลังเข้าสู่ระบบ เมนูโชว์แค่ชื่อกับอีเมล ไม่ต้องถือรหัสผ่านไว้ในเซสชัน
+export type UserRole = 'admin' | 'member'
+
+// คนที่กำลังเข้าสู่ระบบ เมนูใช้ชื่อ อีเมล รูป และบทบาท
+// ไม่ถือรหัสผ่านไว้ในเซสชัน
 export type Account = {
   name: string
+  username: string
   email: string
+  avatar: string | null
+  role: UserRole
 }
 
 // สมาชิกหนึ่งคนในรายชื่อ รหัสผ่านอยู่ก้อนนี้เพื่อเทียบตอน Log in
@@ -32,6 +42,8 @@ export type StoredUser = {
   username: string
   email: string
   password: string
+  avatar: string | null
+  role: UserRole
 }
 
 // ค่าที่ RegisterPage ส่งเข้า registerUser หลังตรวจช่องว่างและรูปแบบแล้ว
@@ -42,10 +54,21 @@ export type RegisterInput = {
   password: string
 }
 
+export type ProfileInput = {
+  name: string
+  username: string
+  email: string
+  avatar: string | null
+}
+
 // ผลสมัครมีสองแบบ
 // สำเร็จได้บัญชีที่เพิ่งจำไว้
 // ไม่สำเร็จบอกว่าฟิลด์ไหนซ้ำ และข้อความที่จะไปโชว์ใต้ช่องนั้น
 export type RegisterResult =
+  | { ok: true; account: Account }
+  | { ok: false; field: 'email' | 'username'; message: string }
+
+export type ProfileResult =
   | { ok: true; account: Account }
   | { ok: false; field: 'email' | 'username'; message: string }
 
@@ -56,106 +79,127 @@ export type LoginResult =
   | { ok: true; account: Account }
   | { ok: false; reason: 'not-found' | 'wrong-password' }
 
+export type PasswordResult =
+  | { ok: true }
+  | { ok: false; reason: 'no-session' | 'wrong-password' }
+
 // บัญชีตัวอย่างให้ลองเข้าสู่ระบบได้ทันที โดยไม่ต้องสมัครก่อน
-// อีเมล editor@filmhouse.local รหัสผ่าน cinema6
-// readUsers จะใส่ก้อนนี้ลงเครื่องเมื่อยังไม่มีรายชื่อ
+// แอดมิน: editor@filmhouse.local / cinema6
+// สมาชิก: member@filmhouse.local / cinema6
 const seedUsers: StoredUser[] = [
   {
     name: 'กองบรรณาธิการ',
     username: 'editor',
     email: 'editor@filmhouse.local',
     password: 'cinema6',
+    avatar: null,
+    role: 'admin',
+  },
+  {
+    name: 'สมาชิกตัวอย่าง',
+    username: 'member',
+    email: 'member@filmhouse.local',
+    password: 'cinema6',
+    avatar: null,
+    role: 'member',
   },
 ]
 
-// เซิร์ฟเวอร์ไม่มี localStorage
-// ฟังก์ชันที่อ่านเครื่องต้องเช็กก่อน ไม่งั้น render ฝั่งเซิร์ฟเวอร์จะพัง
 function canUseStorage() {
   return typeof localStorage !== 'undefined'
 }
 
-// ตัดช่องว่างแล้วทำให้ตัวพิมพ์เล็ก
-// คนพิมพ์ Editor@Filmhouse.local กับ editor@filmhouse.local ถือว่าเป็นอีเมลเดียวกัน
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase()
 }
 
-// ใช้ตอนเทียบชื่อผู้ใช้ซ้ำ ไม่ได้เปลี่ยนค่าที่บันทึก
-// ค่าที่เก็บยังเป็นตัวที่ผู้ใช้พิมพ์ เช่น Pornchai
 function normalizeUsername(username: string) {
   return username.trim().toLowerCase()
 }
 
-// กัน JSON ในเครื่องที่เสียรูป ไม่ให้หลุดเข้าเป็นสมาชิก
-// ต้องมีชื่อ ชื่อผู้ใช้ อีเมล และรหัสผ่านครบทั้งสี่อย่าง
-function isStoredUser(value: unknown): value is StoredUser {
-  if (!value || typeof value !== 'object') return false
-  const user = value as Partial<StoredUser>
-  return Boolean(user.name && user.username && user.email && user.password)
+function notifyAccountChanged() {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(ACCOUNT_EVENT))
 }
 
-// อ่านรายชื่อสมาชิก
-// เรียกจาก findUserByEmail, findUserByUsername และ registerUser
-//
-// ลำดับ
-// 1. อยู่บนเซิร์ฟเวอร์ คืนบัญชีตัวอย่างอย่างเดียว ไม่เขียนเครื่อง
-// 2. เครื่องยังไม่มีก้อนนี้ ใส่บัญชีตัวอย่างแล้วคืนค่าเดียวกัน
-// 3. อ่าน JSON ได้และเป็นอาร์เรย์ กรองเฉพาะแถวที่ครบสี่ฟิลด์
-// 4. อ่านไม่ได้ หรือไม่มีแถวที่ใช้ได้ เขียนบัญชีตัวอย่างทับแล้วคืนค่าใหม่
+// บัญชีเก่าในเครื่องอาจยังไม่มี avatar หรือ role
+// เติมอีเมลแอดมินตัวอย่างให้เป็น admin เพื่อให้เมนู Admin panel โผล่ได้
+function normalizeUser(value: unknown): StoredUser | null {
+  if (!value || typeof value !== 'object') return null
+  const user = value as Partial<StoredUser>
+  if (!user.name || !user.username || !user.email || !user.password) return null
+  const email = user.email.trim()
+  const role: UserRole =
+    user.role === 'admin' || normalizeEmail(email) === 'editor@filmhouse.local' ? 'admin' : 'member'
+  return {
+    name: user.name.trim(),
+    username: user.username.trim(),
+    email,
+    password: user.password,
+    avatar: typeof user.avatar === 'string' && user.avatar ? user.avatar : null,
+    role,
+  }
+}
+
+function toAccount(user: StoredUser): Account {
+  return {
+    name: user.name,
+    username: user.username,
+    email: user.email,
+    avatar: user.avatar,
+    role: user.role,
+  }
+}
+
+function mergeSeedUsers(users: StoredUser[]) {
+  const next = [...users]
+  for (const seed of seedUsers) {
+    const exists = next.some((user) => normalizeEmail(user.email) === normalizeEmail(seed.email))
+    if (!exists) next.push({ ...seed })
+  }
+  return next
+}
+
 export function readUsers(): StoredUser[] {
-  if (!canUseStorage()) return [...seedUsers]
+  if (!canUseStorage()) return seedUsers.map((user) => ({ ...user }))
   const raw = localStorage.getItem(USERS_KEY)
   if (!raw) {
     localStorage.setItem(USERS_KEY, JSON.stringify(seedUsers))
-    return [...seedUsers]
+    return seedUsers.map((user) => ({ ...user }))
   }
   try {
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) {
       localStorage.setItem(USERS_KEY, JSON.stringify(seedUsers))
-      return [...seedUsers]
+      return seedUsers.map((user) => ({ ...user }))
     }
-    const users = parsed.filter(isStoredUser)
+    const users = mergeSeedUsers(parsed.map(normalizeUser).filter((user): user is StoredUser => Boolean(user)))
     if (users.length === 0) {
       localStorage.setItem(USERS_KEY, JSON.stringify(seedUsers))
-      return [...seedUsers]
+      return seedUsers.map((user) => ({ ...user }))
     }
+    localStorage.setItem(USERS_KEY, JSON.stringify(users))
     return users
   } catch {
     localStorage.setItem(USERS_KEY, JSON.stringify(seedUsers))
-    return [...seedUsers]
+    return seedUsers.map((user) => ({ ...user }))
   }
 }
 
-// เขียนรายชื่อทั้งก้อนทับของเดิม
-// registerUser เป็นคนเรียกหลังต่อสมาชิกใหม่เข้าอาร์เรย์
 function writeUsers(users: StoredUser[]) {
   localStorage.setItem(USERS_KEY, JSON.stringify(users))
 }
 
-// หาสมาชิกจากอีเมล ไม่สนตัวพิมพ์ใหญ่เล็ก
-// ไม่เจอคืน null ให้ loginUser ตอบว่าไม่พบบัญชี
 export function findUserByEmail(email: string) {
   const target = normalizeEmail(email)
   return readUsers().find((user) => normalizeEmail(user.email) === target) ?? null
 }
 
-// หาสมาชิกจากชื่อผู้ใช้ ไม่สนตัวพิมพ์ใหญ่เล็ก
-// ตอนนี้ใช้ตอนสมัครเพื่อกันชื่อซ้ำ
 export function findUserByUsername(username: string) {
   const target = normalizeUsername(username)
   return readUsers().find((user) => normalizeUsername(user.username) === target) ?? null
 }
 
-// สมัครสมาชิกใหม่
-// RegisterPage เรียกหลังตรวจชื่อ ชื่อผู้ใช้ อีเมล และรหัสผ่านในหน้าแล้ว
-//
-// ลำดับ
-// 1. อ่านรายชื่อปัจจุบัน รวมบัญชีตัวอย่างถ้าเพิ่งเปิดครั้งแรก
-// 2. อีเมลซ้ำ คืน field เป็น email ไม่เขียนรายชื่อ
-// 3. ชื่อผู้ใช้ซ้ำ คืน field เป็น username ไม่เขียนรายชื่อ
-// 4. ไม่ซ้ำ ต่อคนใหม่เข้าอาร์เรย์ แล้วเขียน film-users
-// 5. จำเซสชันที่ film-account ด้วย เพื่อให้กด Continue แล้วเมนูรู้ว่าเข้าแล้ว
 export function registerUser(input: RegisterInput): RegisterResult {
   const users = readUsers()
   const email = normalizeEmail(input.email)
@@ -173,61 +217,122 @@ export function registerUser(input: RegisterInput): RegisterResult {
     username: input.username.trim(),
     email: input.email.trim(),
     password: input.password,
+    avatar: null,
+    role: 'member',
   }
   writeUsers([...users, user])
-  const account = { name: user.name, email: user.email }
+  const account = toAccount(user)
   saveAccount(account)
   return { ok: true, account }
 }
 
-// เข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่สมัครไว้
-// LoginPage เรียกหลังตรวจว่าอีเมลมีรูปแบบถูก และรหัสผ่านไม่ว่าง
-//
-// ลำดับ
-// 1. หาอีเมลใน film-users ไม่เจอตอบ not-found
-// 2. เจอแต่รหัสไม่ตรงตอบ wrong-password ไม่ได้เขียนเซสชัน
-// 3. ตรงทั้งคู่ เขียน film-account แล้วคืนชื่อกับอีเมลให้หน้าพาไปต่อ
 export function loginUser(email: string, password: string): LoginResult {
   const user = findUserByEmail(email)
   if (!user) return { ok: false, reason: 'not-found' }
   if (user.password !== password) return { ok: false, reason: 'wrong-password' }
-  const account = { name: user.name, email: user.email }
+  const account = toAccount(user)
   saveAccount(account)
   return { ok: true, account }
 }
 
 // อ่านบัญชีที่กำลังเข้าสู่ระบบ
-// NavBar และ PostEngagement เรียกใน useEffect ไม่ใช่ตอนเรนเดอร์รอบแรก
-// บนเซิร์ฟเวอร์ไม่มี localStorage จึงคืน null หน้าจะวาดเป็นผู้ที่ยังไม่เข้าสู่ระบบ
+// ใช้รายชื่อใน film-users เป็นหลัก เพื่อให้ชื่อและรูปหลังแก้โปรไฟล์ตรงกับเมนู
 export function readAccount(): Account | null {
   if (!canUseStorage()) return null
   const raw = localStorage.getItem(SESSION_KEY)
   if (!raw) return null
   try {
     const parsed = JSON.parse(raw) as Partial<Account>
-    if (!parsed.name || !parsed.email) return null
-    return { name: parsed.name, email: parsed.email }
+    if (!parsed.email) return null
+    const user = findUserByEmail(parsed.email)
+    if (!user) {
+      localStorage.removeItem(SESSION_KEY)
+      return null
+    }
+    return toAccount(user)
   } catch {
-    // ค่าในเครื่องเสีย ลบทิ้งแล้วถือว่ายังไม่เข้าสู่ระบบ
     localStorage.removeItem(SESSION_KEY)
     return null
   }
 }
 
-// จำชื่อกับอีเมลหลังสมัครหรือเข้าสู่ระบบสำเร็จ
-// ไม่เก็บรหัสผ่านในก้อนนี้ เพราะเมนูไม่ได้ใช้รหัสผ่าน
 export function saveAccount(account: Account) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(account))
+  localStorage.setItem(
+    SESSION_KEY,
+    JSON.stringify({
+      name: account.name,
+      username: account.username,
+      email: account.email,
+      avatar: account.avatar,
+      role: account.role,
+    }),
+  )
+  notifyAccountChanged()
 }
 
-// ลบเฉพาะเซสชันที่กำลังเข้าอยู่ รายชื่อสมาชิกยังอยู่ในเครื่อง
 export function clearAccount() {
   localStorage.removeItem(SESSION_KEY)
+  notifyAccountChanged()
 }
 
-// ตรวจรูปแบบอีเมลแบบง่าย: มีตัวอักษร แล้ว @ แล้วจุด แล้วตัวอักษร
-// ไม่ได้ตรวจว่าโดเมนมีอยู่จริง เพราะไม่มีเซิร์ฟเวอร์เมล
-// LoginPage และ RegisterPage เรียกก่อนส่งเข้า loginUser หรือ registerUser
+export function updateProfile(input: ProfileInput): ProfileResult {
+  const session = readAccount()
+  if (!session) return { ok: false, field: 'email', message: 'กรุณาเข้าสู่ระบบก่อน' }
+
+  const users = readUsers()
+  const currentEmail = normalizeEmail(session.email)
+  const nextEmail = normalizeEmail(input.email)
+  const nextUsername = normalizeUsername(input.username)
+
+  if (users.some((user) => normalizeEmail(user.email) === nextEmail && normalizeEmail(user.email) !== currentEmail)) {
+    return { ok: false, field: 'email', message: 'อีเมลนี้ถูกใช้งานแล้ว' }
+  }
+  if (
+    users.some(
+      (user) =>
+        normalizeUsername(user.username) === nextUsername && normalizeEmail(user.email) !== currentEmail,
+    )
+  ) {
+    return { ok: false, field: 'username', message: 'ชื่อผู้ใช้นี้ถูกใช้งานแล้ว' }
+  }
+
+  const nextUsers = users.map((user) => {
+    if (normalizeEmail(user.email) !== currentEmail) return user
+    return {
+      ...user,
+      name: input.name.trim(),
+      username: input.username.trim(),
+      email: input.email.trim(),
+      avatar: input.avatar,
+    }
+  })
+  writeUsers(nextUsers)
+  const updated = nextUsers.find((user) => normalizeEmail(user.email) === nextEmail)
+  if (!updated) return { ok: false, field: 'email', message: 'บันทึกโปรไฟล์ไม่สำเร็จ' }
+  const account = toAccount(updated)
+  saveAccount(account)
+  return { ok: true, account }
+}
+
+export function changePassword(currentPassword: string, nextPassword: string): PasswordResult {
+  const session = readAccount()
+  if (!session) return { ok: false, reason: 'no-session' }
+  const users = readUsers()
+  const currentEmail = normalizeEmail(session.email)
+  const user = users.find((item) => normalizeEmail(item.email) === currentEmail)
+  if (!user) return { ok: false, reason: 'no-session' }
+  if (user.password !== currentPassword) return { ok: false, reason: 'wrong-password' }
+
+  writeUsers(
+    users.map((item) => (normalizeEmail(item.email) === currentEmail ? { ...item, password: nextPassword } : item)),
+  )
+  return { ok: true }
+}
+
 export function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+}
+
+export function loginPath(next: string) {
+  return `/login?next=${encodeURIComponent(next)}`
 }

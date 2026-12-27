@@ -24,6 +24,9 @@ export type Route =
   | { name: 'year'; year: number }
   | { name: 'login' }
   | { name: 'register' }
+  | { name: 'profile' }
+  | { name: 'reset-password' }
+  | { name: 'admin' }
   | { name: 'post'; postId: number }
   | { name: 'not-found' }
 
@@ -61,6 +64,9 @@ export function matchRoute(url: string): Route {
   if (path === '/') return { name: 'home' }
   if (path === '/login') return { name: 'login' }
   if (path === '/register') return { name: 'register' }
+  if (path === '/profile') return { name: 'profile' }
+  if (path === '/reset-password') return { name: 'reset-password' }
+  if (path === '/admin') return { name: 'admin' }
 
   const monthMatch = path.match(/^\/2026\/(0[1-9]|1[0-2])$/)
   if (monthMatch) {
@@ -96,6 +102,9 @@ export function pageTitle(route: Route) {
   }
   if (route.name === 'login') return 'เข้าสู่ระบบ · หนังต่างประเทศปี 2026'
   if (route.name === 'register') return 'สมัครสมาชิก · หนังต่างประเทศปี 2026'
+  if (route.name === 'profile') return 'โปรไฟล์ · หนังต่างประเทศปี 2026'
+  if (route.name === 'reset-password') return 'เปลี่ยนรหัสผ่าน · หนังต่างประเทศปี 2026'
+  if (route.name === 'admin') return 'แอดมิน · หนังต่างประเทศปี 2026'
   if (route.name === 'post') return 'บทความหนัง · หนังต่างประเทศปี 2026'
   return 'ไม่พบหน้า · หนังต่างประเทศปี 2026'
 }
@@ -120,6 +129,9 @@ export function pageDescription(route: Route) {
   }
   if (route.name === 'login') return 'เข้าสู่ระบบเพื่อจำชื่อบนเบราว์เซอร์เครื่องนี้'
   if (route.name === 'register') return 'สมัครสมาชิกแล้วกลับไปหน้าแรกในชื่อที่กรอก'
+  if (route.name === 'profile') return 'ดูและแก้ไขโปรไฟล์สมาชิกของเว็บหนังนี้'
+  if (route.name === 'reset-password') return 'เปลี่ยนรหัสผ่านของบัญชีสมาชิก'
+  if (route.name === 'admin') return 'ดูรายชื่อสมาชิกจำลองของเว็บหนังนี้'
   if (route.name === 'post') return 'อ่านบทความหนังจากกองบรรณาธิการของเว็บนี้'
   return 'ไม่พบหน้าที่ต้องการในเว็บหนังต่างประเทศปี 2026'
 }
