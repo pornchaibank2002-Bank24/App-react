@@ -29,6 +29,7 @@ function LoginPage() {
   const [errors, setErrors] = useState<FieldErrors>({})
   // ข้อความรวมใต้ปุ่ม ใช้คู่กับ toast เมื่อบัญชีหรือรหัสไม่ผ่าน
   const [formError, setFormError] = useState('')
+  const [bannerError, setBannerError] = useState('')
   // สตริง ?next=... ที่จะต่อท้ายลิงก์ไปหน้าสมัคร
   // เริ่มว่างเพราะรอบแรกต้องตรงกับ HTML จากเซิร์ฟเวอร์ที่ยังไม่มี query
   const [nextQuery, setNextQuery] = useState('')
@@ -51,6 +52,7 @@ function LoginPage() {
       return next
     })
     setFormError('')
+    setBannerError('')
   }
 
   // กด Log in
@@ -75,6 +77,7 @@ function LoginPage() {
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
       setFormError('')
+      setBannerError('')
       return
     }
 
@@ -86,6 +89,11 @@ function LoginPage() {
         password: result.reason === 'wrong-password' ? 'รหัสผ่านไม่ถูกต้อง' : undefined,
       })
       setFormError(message)
+      setBannerError(
+        result.reason === 'wrong-password'
+          ? 'รหัสผ่านไม่ถูกต้อง หรืออีเมลนี้ยังไม่มีในระบบ'
+          : 'ไม่พบบัญชีนี้ในระบบ กรุณาสมัครสมาชิกก่อน',
+      )
       // toast อยู่คนละชั้นกับฟอร์ม Toaster ใน App.tsx เป็นคนวาดกล่องนี้
       toast.add({
         type: 'error',
@@ -153,8 +161,17 @@ function LoginPage() {
           </a>
         </p>
         {/* บัญชีตัวอย่างถูกใส่โดย readUsers ใน account.ts ตอนเปิดครั้งแรก */}
-        <p className="mt-4 text-center text-xs leading-5 text-mist">บัญชีตัวอย่าง: editor@filmhouse.local / cinema6</p>
+        <p className="mt-4 text-center text-xs leading-5 text-mist">
+          บัญชีตัวอย่าง: editor@filmhouse.local / cinema6
+          <br />
+          สมาชิกทั่วไป: member@filmhouse.local / cinema6
+        </p>
       </div>
+      {bannerError ? (
+        <p className="fixed inset-x-0 bottom-0 z-40 bg-destructive px-4 py-3 text-center text-sm text-white">
+          {bannerError}
+        </p>
+      ) : null}
     </section>
   )
 }

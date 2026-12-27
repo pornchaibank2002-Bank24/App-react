@@ -2,12 +2,19 @@ import Footer from './components/Footer'
 import NavBar from './components/NavBar'
 import { Toaster } from './components/ui/toast'
 import type { Boot } from './lib/boot'
+import AdminArticleFormPage from './pages/AdminArticleFormPage'
+import AdminCategoriesPage from './pages/AdminCategoriesPage'
+import AdminCategoryFormPage from './pages/AdminCategoryFormPage'
+import AdminNotificationsPage from './pages/AdminNotificationsPage'
+import AdminPage from './pages/AdminPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import MonthPage from './pages/MonthPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PostPage from './pages/PostPage'
+import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import YearPage from './pages/YearPage'
 import { matchRoute } from './lib/route'
 
@@ -62,6 +69,23 @@ function App({ url = '/', boot = { kind: 'none' } }: { url?: string; boot?: Boot
           {/* /login และ /register มาจากปุ่ม Log in กับ Sign up มุมขวาบน */}
           {route.name === 'login' ? <LoginPage /> : null}
           {route.name === 'register' ? <RegisterPage /> : null}
+          {route.name === 'profile' ? <ProfilePage /> : null}
+          {route.name === 'reset-password' ? <ResetPasswordPage /> : null}
+          {route.name === 'admin' && route.section === 'articles' ? <AdminPage /> : null}
+          {route.name === 'admin' && route.section === 'article-new' ? <AdminArticleFormPage /> : null}
+          {route.name === 'admin' && route.section === 'article-edit' ? (
+            <AdminArticleFormPage articleId={route.id} />
+          ) : null}
+          {route.name === 'admin' && route.section === 'categories' ? <AdminCategoriesPage /> : null}
+          {route.name === 'admin' && route.section === 'category-new' ? <AdminCategoryFormPage /> : null}
+          {route.name === 'admin' && route.section === 'category-edit' ? (
+            <AdminCategoryFormPage categoryId={route.id} />
+          ) : null}
+          {route.name === 'admin' && route.section === 'profile' ? <ProfilePage area="admin" /> : null}
+          {route.name === 'admin' && route.section === 'notifications' ? <AdminNotificationsPage /> : null}
+          {route.name === 'admin' && route.section === 'reset-password' ? (
+            <ResetPasswordPage area="admin" />
+          ) : null}
           {/* /post/1 ส่งรหัสบทความ และบทความที่เซิร์ฟเวอร์หาไว้แล้ว */}
           {route.name === 'post' ? (
             <PostPage
